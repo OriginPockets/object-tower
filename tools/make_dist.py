@@ -3,7 +3,7 @@
 #
 #   このリポジトリの フォルダで 実行する：
 #     python tools/make_dist.py
-#   → dist/storio-rpg.zip ができる
+#   → dist/object-tower.zip ができる
 #
 #   入れないもの：
 #     my_jobs/（自分の進み具合・書いた解答）、__pycache__/、dist/、
@@ -15,8 +15,8 @@ import zipfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(HERE, "dist")
-ZIP_NAME = "storio-rpg.zip"
-TOP = "storio-rpg"   # zip を ひらいたときの フォルダ名
+ZIP_NAME = "object-tower.zip"
+TOP = "object-tower"   # zip を ひらいたときの フォルダ名
 
 SKIP_DIRS = ["my_jobs", "web", "__pycache__", "dist", "tools", "src", "docs", ".git"]
 SKIP_FILES = [".gitignore", ".gitattributes"]

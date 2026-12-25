@@ -27,7 +27,7 @@ from guild_scenes import GuildScene, TrialMapScene
 
 
 class Game:
-    """ゲーム全体（今の画面・パーティー・村・洞くつ）を持つ"""
+    """ゲーム全体（今の画面・パーティー・村・塔）を持つ"""
 
     def __init__(self):
         pygame.init()
@@ -70,7 +70,7 @@ class Game:
         return True
 
     def auto_save(self):
-        """村・ギルド・洞くつなどの 画面に かわったら セーブする（戦闘と 物語の とちゅうは しない）"""
+        """村・ギルド・塔などの 画面に かわったら セーブする（戦闘と 物語の とちゅうは しない）"""
         if self.scene is self.saved_scene:
             return
         self.saved_scene = self.scene
@@ -132,14 +132,14 @@ class Game:
         elif name == "dungeon":
             self.scene = DungeonScene(self, False)
         elif name == "boss_story":
-            self.scene = StoryScene(self, story.BOSS_ROOM, "bg_lair.png", "boss_battle", None)
+            self.scene = StoryScene(self, story.BOSS_ROOM, "bg_top.png", "boss_battle", None)
         elif name == "boss_battle":
             level = max(member.level for member in self.party.members)
             boss = data.make_boss(len(self.party.members), self.reward_count(), level)
             self.start_battle([boss], boss)
         elif name == "ending":
             save_data.write(self)
-            self.scene = StoryScene(self, story.ENDING, "bg_lair.png", "title", "star.png")
+            self.scene = StoryScene(self, story.ENDING, "bg_title.png", "title", "star_light.png")
         elif name == "game_over":
             self.party.gold = self.party.gold // 2
             self.party.full_recover()

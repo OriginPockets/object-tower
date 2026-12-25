@@ -36,7 +36,7 @@ class Dungeon:
         floor = self.current_floor()
         say(f"――{self.name} {floor.name}――  {floor.description}")
 
-    def go_down(self):
+    def go_up(self):
         self.floor_index = self.floor_index + 1
         self.enter()
 

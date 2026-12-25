@@ -162,7 +162,7 @@ config = {
 }
 
 // ブラウザ版の 文字入力・コピペ・保存（webport.py から 使う）
-window.storio = {
+window.tower = {
     queue: [], on: false, composing: false,
     area() { return document.getElementById("typing") },
     push(kind, value) { this.queue.push([kind, value]) },
@@ -187,10 +187,10 @@ window.storio = {
                 const key = localStorage.key(i)
                 if (key.startsWith(prefix)) files[key.slice(prefix.length)] = localStorage.getItem(key)
             }
-        } catch (e) { console.warn("storio load", e) }
+        } catch (e) { console.warn("tower load", e) }
         return encodeURIComponent(JSON.stringify(files))
     },
-    save(key, text) { try { localStorage.setItem(key, decodeURIComponent(text)) } catch (e) { console.warn("storio save", e) } },
+    save(key, text) { try { localStorage.setItem(key, decodeURIComponent(text)) } catch (e) { console.warn("tower save", e) } },
     remove(key) { try { localStorage.removeItem(key) } catch (e) {} },
 }
 
@@ -202,24 +202,24 @@ window.addEventListener("mousedown", ev => {
 }, true)
 
 window.addEventListener("DOMContentLoaded", () => {
-    const area = storio.area()
+    const area = tower.area()
     const special = ["Enter", "Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
                      "Home", "End", "PageUp", "PageDown", "F1", "F5", "Escape"]
-    const flush = () => { if (area.value !== "") storio.push("text", area.value); area.value = "" }
+    const flush = () => { if (area.value !== "") tower.push("text", area.value); area.value = "" }
     for (const name of ["keydown", "keyup", "keypress"])
         area.addEventListener(name, ev => ev.stopPropagation())   // SDL に 二重に わたさない
     area.addEventListener("keydown", ev => {
         if (ev.isComposing || ev.keyCode === 229) return            // 日本語の変換中
         const ctrl = ev.ctrlKey || ev.metaKey
-        if (ctrl && ev.key.toLowerCase() === "c") { ev.preventDefault(); storio.push("copy", "") }
-        else if (!ctrl && special.includes(ev.key)) { ev.preventDefault(); storio.push("key", ev.key) }
+        if (ctrl && ev.key.toLowerCase() === "c") { ev.preventDefault(); tower.push("copy", "") }
+        else if (!ctrl && special.includes(ev.key)) { ev.preventDefault(); tower.push("key", ev.key) }
     })
-    area.addEventListener("compositionstart", () => { storio.composing = true })
-    area.addEventListener("compositionupdate", ev => storio.push("edit", ev.data || ""))
-    area.addEventListener("compositionend", () => { storio.composing = false; storio.push("edit", ""); flush() })
-    area.addEventListener("input", ev => { if (!storio.composing && !ev.isComposing) flush() })
+    area.addEventListener("compositionstart", () => { tower.composing = true })
+    area.addEventListener("compositionupdate", ev => tower.push("edit", ev.data || ""))
+    area.addEventListener("compositionend", () => { tower.composing = false; tower.push("edit", ""); flush() })
+    area.addEventListener("input", ev => { if (!tower.composing && !ev.isComposing) flush() })
     area.addEventListener("paste", ev => {
-        ev.preventDefault(); storio.push("paste", ev.clipboardData.getData("text"))
+        ev.preventDefault(); tower.push("paste", ev.clipboardData.getData("text"))
     })
 })
 

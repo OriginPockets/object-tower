@@ -15,7 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_dist import HERE, files_to_pack
 
-WORK = os.path.join(HERE, "dist", "web_work", "storio")
+WORK = os.path.join(HERE, "dist", "web_work", "object-tower")
 OUT = os.path.join(HERE, "docs")
 DESKTOP_ONLY = ["start.bat", "requirements.txt", "README.md"]
 
@@ -39,7 +39,7 @@ def main():
     # 文字コードを まちがえないように UTF-8 で 動かす
     env = dict(os.environ, PYTHONUTF8="1")
     command = [sys.executable, "-m", "pygbag", "--build", "--no_opt", "--ume_block", "0", "--can_close", "1",
-               "--width", "960", "--height", "640", "--title", "ストーリオ 〜星の欠片と闇の王〜",
+               "--width", "960", "--height", "640", "--title", "オブジェクトの塔 〜星の欠片と闇の王〜",
                "--template", os.path.join(web, "index.tmpl"), WORK]
     subprocess.run(command, check=True, env=env)
     if os.path.exists(OUT):

@@ -1,7 +1,7 @@
 # ==============================================
 # webport.py  ブラウザ版だけで 使う部品（先生用）
 #
-#   ・文字入力  … 見えない入力らん（index.tmpl の storio）から 文字とキーを 受けとり、
+#   ・文字入力  … 見えない入力らん（index.tmpl の tower）から 文字とキーを 受けとり、
 #                 pygame の イベントに 変える（日本語の変換も できる）
 #   ・コピペ    … ブラウザの クリップボードを 使う
 #   ・保存      … my_jobs フォルダの 中身を、ブラウザの localStorage に うつす
@@ -19,7 +19,7 @@ import pygame
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAVE_DIR = os.path.join(HERE, "my_jobs")
-PREFIX = "storio:"
+PREFIX = "tower:"
 
 KEYS = {
     "Enter": pygame.K_RETURN, "Backspace": pygame.K_BACKSPACE, "Delete": pygame.K_DELETE, "Tab": pygame.K_TAB,
@@ -38,7 +38,7 @@ frame = [0]
 def restore():
     """localStorage から my_jobs フォルダを 作りなおす"""
     os.makedirs(SAVE_DIR, exist_ok=True)
-    files = json.loads(unquote(str(window.storio.load(PREFIX))))
+    files = json.loads(unquote(str(window.tower.load(PREFIX))))
     for name, text in files.items():
         with open(os.path.join(SAVE_DIR, name), "w", encoding="utf-8") as f:
             f.write(text)
@@ -55,11 +55,11 @@ def sync():
             now[name] = f.read()
     for name in now:
         if saved.get(name) != now[name]:
-            window.storio.save(PREFIX + name, quote(now[name]))
+            window.tower.save(PREFIX + name, quote(now[name]))
             saved[name] = now[name]
     for name in list(saved):
         if name not in now:
-            window.storio.remove(PREFIX + name)
+            window.tower.remove(PREFIX + name)
             del saved[name]
 
 
@@ -70,7 +70,7 @@ def paste_text():
 
 def copy_text(text):
     clipboard[0] = text
-    window.storio.copy(quote(text))
+    window.tower.copy(quote(text))
 
 
 def set_text_input_rect(rect):
@@ -88,8 +88,8 @@ def before_frame(scene):
     if frame[0] % 30 == 0:
         sync()
     typing = hasattr(scene, "handle_event")
-    window.storio.typing(1 if typing else 0, cursor[0], cursor[1])
-    for kind, value in json.loads(unquote(str(window.storio.pull()))):
+    window.tower.typing(1 if typing else 0, cursor[0], cursor[1])
+    for kind, value in json.loads(unquote(str(window.tower.pull()))):
         if kind == "text":
             pygame.event.post(pygame.event.Event(pygame.TEXTINPUT, text=value))
         elif kind == "edit":

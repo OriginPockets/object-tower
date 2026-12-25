@@ -5,7 +5,7 @@
 #   StoryScene  … 物語の文章（オープニング・ボス前・エンディング・全滅）
 #   TownScene   … 村
 #   ShopScene   … お店
-#   DungeonScene… 洞くつ
+#   DungeonScene… 塔
 #   BattleScene … 戦闘
 #
 # どのシーンも click(pos) / update() / draw(screen) の3つのメソッドを持ちます。
@@ -260,12 +260,11 @@ class TitleScene:
         self.frame = self.frame + 1
 
     def draw(self, screen):
-        screen.blit(ui.background("bg_lair.png"), (0, 0))
-        ui.dim(screen, 120)
-        logo = ui.image("logo.png", width=640)
-        screen.blit(logo, (480 - logo.get_width() // 2, 60))
-        star = ui.image("star.png", height=110)
-        y = 330 + int(math.sin(self.frame / 25) * 10)
+        screen.blit(ui.background("bg_title.png"), (0, 0))
+        logo = ui.image("logo.png", width=660)
+        screen.blit(logo, (480 - logo.get_width() // 2, 14))
+        star = ui.image("star_light.png", height=84)
+        y = 222 + int(math.sin(self.frame / 25) * 10)
         screen.blit(star, (480 - star.get_width() // 2, y - star.get_height() // 2))
         for i in range(3):
             face = ui.image(["allen.png", "mina.png", "sera.png"][i], height=150)
@@ -499,8 +498,13 @@ class ShopScene:
 
 
 # ----------------------------------------------
-# 洞くつ
+# 塔
 # ----------------------------------------------
+def tower_picture(dungeon):
+    """今いる階の 背景"""
+    return f"bg_tower{dungeon.floor_index + 1}.png"
+
+
 class DungeonScene:
     def __init__(self, game, entering):
         self.game = game
@@ -581,7 +585,7 @@ class DungeonScene:
 
     def draw(self, screen):
         mouse = pygame.mouse.get_pos()
-        bg = ui.background("bg_cave.png")
+        bg = ui.background(tower_picture(self.dungeon))
         if self.walk_timer > 0:
             # 歩いているあいだ、少しずつ前に進むように拡大する
             zoom = 1 + (14 - self.walk_timer) * 0.012
@@ -589,8 +593,7 @@ class DungeonScene:
             screen.blit(big, ((ui.WIDTH - big.get_width()) // 2, (ui.HEIGHT - big.get_height()) // 2))
         else:
             screen.blit(bg, (0, 0))
-        # 深い階ほど暗くする
-        ui.dim(screen, 30 + self.dungeon.floor_index * 45)
+        ui.dim(screen, 20)
         floor = self.dungeon.current_floor()
         ui.panel(screen, (10, 10, 940, 54), 215)
         ui.text(screen, f"{self.dungeon.name}  {floor.name}", 30, 22, 24, ui.YELLOW)
@@ -852,7 +855,7 @@ class BattleScene:
                 if self.game.dungeon.is_last_floor():
                     self.game.go("ending")
                 else:
-                    self.game.dungeon.go_down()
+                    self.game.dungeon.go_up()
                     self.game.go("dungeon")
             elif self.state == "lose":
                 self.game.go("game_over")
@@ -1128,11 +1131,13 @@ class BattleScene:
 
     def draw(self, screen):
         mouse = pygame.mouse.get_pos()
-        if self.boss is not None or self.arena:
+        if self.arena:
             screen.blit(ui.background("bg_lair.png"), (0, 0))
+        elif self.boss is not None and self.game.dungeon.is_last_floor():
+            screen.blit(ui.background("bg_top.png"), (0, 0))   # 最上階の ボス戦
         else:
-            screen.blit(ui.background("bg_cave.png"), (0, 0))
-            ui.dim(screen, 40 + self.game.dungeon.floor_index * 40)
+            screen.blit(ui.background(tower_picture(self.game.dungeon)), (0, 0))
+            ui.dim(screen, 20)
         # ステージの床（下のほうを少し暗く）
         floor = pygame.Surface((ui.WIDTH, 150), pygame.SRCALPHA)
         for i in range(150):
