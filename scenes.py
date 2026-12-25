@@ -727,11 +727,13 @@ class DungeonScene:
         ui.text(screen, f"{self.dungeon.name}  {floor.name}", 30, 22, 24, ui.YELLOW)
         ui.text(screen, f"{self.dungeon.position} / {floor.steps} 歩", 690, 26, 18, right=True)
         ui.bar(screen, 710, 30, 220, 14, self.dungeon.position, floor.steps, ui.GOLD)
-        ui.panel(screen, (10, 72, 560, 36), 215)
-        if self.seal == "":
-            ui.text(screen, "封印は 解けている。ボスに 挑める！", 28, 80, 17, ui.GREEN)
-        else:
-            ui.text(screen, f"封印を 解くには：{self.seal}", 28, 80, 17, ui.YELLOW)
+        # 1階には 封印が ないので、何も 出さない
+        if data.SEALS_ON and self.dungeon.floor_index > 0:
+            ui.panel(screen, (10, 72, 560, 36), 215)
+            if self.seal == "":
+                ui.text(screen, "封印は 解けている。ボスに 挑める！", 28, 80, 17, ui.GREEN)
+            else:
+                ui.text(screen, f"封印を 解くには：{self.seal}", 28, 80, 17, ui.YELLOW)
         for button in self.buttons:
             button.draw(screen, mouse)
         ui.draw_messages(screen, messages.recent(6), (10, 378, 690, 114))
