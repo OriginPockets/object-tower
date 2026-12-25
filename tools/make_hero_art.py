@@ -28,6 +28,15 @@ HEIGHTS = {
     "bard": (120, 122),
 }
 
+# カードの 絵の 高さ（武器や 杖の 先まで）。体の 大きさが そろうように 1人ずつ 決める。いちばん 大きくて 588
+CARD_HEIGHTS = {
+    "allen": 560, "mina": 552, "sera": 500, "thief": 500,
+    "monk": 490, "archer": 510, "knight": 535, "bard": 500,
+}
+
+
+SCALE = 1.15     # 戦闘の ミニキャラを 全員 まとめて 大きく・小さく する
+
 
 def cut(path):
     """まわりの とうめいな ところを 切りおとす"""
@@ -58,7 +67,7 @@ def sprite(path, name, height):
 def portrait(path, name):
     """村や カードに 出る 絵（いろいろな 大きさで 使うので 大きめに 残す）"""
     picture = cut(path)
-    height = 560
+    height = CARD_HEIGHTS[name[:-4]]
     small = shrink(picture, round(picture.width * height / picture.height), height)
     canvas = Image.new("RGBA", (small.width + 12, 600))
     canvas.paste(small, (6, 600 - height - 6))
@@ -75,4 +84,4 @@ if __name__ == "__main__":
             if pose == "":
                 portrait(os.path.join(folder, name), name)
             else:
-                sprite(os.path.join(folder, name), name, HEIGHTS[key][1 if pose == "act" else 0])
+                sprite(os.path.join(folder, name), name, round(HEIGHTS[key][1 if pose == "act" else 0] * SCALE))

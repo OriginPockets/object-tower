@@ -154,6 +154,23 @@ class GuildScene:
 # ----------------------------------------------
 # パーティー編成
 # ----------------------------------------------
+def roster_rect(i, count):
+    """仲間の カードの 場所。4人までなら 1段で 大きく、5人からは 2段"""
+    if count <= 4:
+        left = 480 - (count * 222 - 12) // 2
+        return pygame.Rect(left + i * 222, 110, 210, 400)
+    return pygame.Rect(40 + (i % 4) * 222, 90 + (i // 4) * 232, 210, 222)
+
+
+def draw_roster_face(screen, member, rect, alpha=255):
+    """カードいっぱいに 仲間の 絵を かく。下の 44 は 名前と 職業"""
+    face = face_image(member, rect.height - 46, rect.width - 8)
+    if alpha < 255:
+        face = face.copy()
+        face.set_alpha(alpha)
+    screen.blit(face, (rect.centerx - face.get_width() // 2, rect.bottom - 44 - face.get_height()))
+
+
 class PartyScene:
     def __init__(self, game):
         self.game = game
@@ -165,7 +182,7 @@ class PartyScene:
         ]
 
     def card_rect(self, i):
-        return pygame.Rect(40 + (i % 4) * 222, 90 + (i // 4) * 232, 210, 222)
+        return roster_rect(i, len(self.game.roster))
 
     def click(self, pos):
         for button in self.buttons:
@@ -205,10 +222,9 @@ class PartyScene:
             rect = self.card_rect(i)
             chosen = member in self.chosen
             ui.panel(screen, rect, 235, ui.YELLOW if chosen else (90, 90, 110))
-            face = face_image(member, 130, 180)
-            screen.blit(face, (rect.centerx - face.get_width() // 2, rect.y + 10))
-            ui.text(screen, member.name, rect.centerx, rect.y + 160, 18, center=True)
-            ui.text(screen, f"{member.job_name()}  Lv{member.level}", rect.centerx, rect.y + 186, 14, ui.GRAY, center=True)
+            draw_roster_face(screen, member, rect)
+            ui.text(screen, member.name, rect.centerx, rect.bottom - 34, 18, center=True)
+            ui.text(screen, f"{member.job_name()}  Lv{member.level}", rect.centerx, rect.bottom - 13, 14, ui.GRAY, center=True)
             if chosen:
                 number = self.chosen.index(member) + 1
                 pygame.draw.circle(screen, ui.YELLOW, (rect.x + 22, rect.y + 22), 16)
@@ -276,11 +292,11 @@ class TrialMapScene:
             color = ui.YELLOW if open_ else ui.GRAY
             pygame.draw.circle(screen, color, (rect.x + 40, rect.centery), 23)
             ui.text(screen, str(stage.number), rect.x + 40, rect.centery, 22, ui.DARK, center=True)
-            picture = ui.image(stage.lessons[0].image, height=54)
+            picture = ui.image(stage.lessons[0].image, height=62)
             if not open_:
                 picture = picture.copy()
                 picture.set_alpha(60)
-            screen.blit(picture, (rect.x + 86, rect.y + 6))
+            screen.blit(picture, (rect.x + 118 - picture.get_width() // 2, rect.bottom - 3 - picture.get_height()))
             ui.text(screen, stage.title, rect.x + 170, rect.y + 7, 20, color)
             ui.text(screen, f"【{stage.theme}】", rect.x + 170 + ui.font(20).size(stage.title)[0] + 14, rect.y + 9, 16,
                     (110, 220, 210) if open_ else ui.GRAY)
@@ -353,10 +369,10 @@ class LessonSelectScene:
             rect = self.card_rect(i)
             hover = rect.collidepoint(mouse)
             ui.panel(screen, rect, 235, ui.YELLOW if hover else ui.GOLD)
-            picture = ui.image(lesson.image, width=min(160, rect.width - 16))
-            if picture.get_height() > 190:
-                picture = ui.image(lesson.image, height=190)
-            screen.blit(picture, (rect.centerx - picture.get_width() // 2, rect.y + 10))
+            picture = ui.image(lesson.image, height=196)
+            if picture.get_width() > rect.width - 16:
+                picture = ui.image(lesson.image, width=rect.width - 16)
+            screen.blit(picture, (rect.centerx - picture.get_width() // 2, rect.y + 200 - picture.get_height()))
             title = lesson.title if len(self.stage.lessons) > 3 else lesson.title
             ui.text(screen, title, rect.centerx, rect.y + 214, 20 if rect.width > 200 else 19, ui.YELLOW, center=True)
             ui.text(screen, lesson.class_line, rect.centerx, rect.y + 242, 15, (110, 220, 210), center=True)
@@ -701,10 +717,10 @@ class CodingScene:
 
         # 右：説明とアイコン
         ui.panel(screen, (630, 58, 320, 410), 235)
-        picture = ui.image(lesson.image, height=130)
-        if picture.get_width() > 140:
-            picture = ui.image(lesson.image, width=140)
-        screen.blit(picture, (640, 66))
+        picture = ui.image(lesson.image, height=150)
+        if picture.get_width() > 134:
+            picture = ui.image(lesson.image, width=134)
+        screen.blit(picture, (710 - picture.get_width() // 2, 200 - picture.get_height()))
         ui.text(screen, lesson.title, 790, 74, fit_size(lesson.title, 22, 150), ui.YELLOW)
         ui.text(screen, lesson.class_line, 790, 104, fit_size(lesson.class_line, 14, 150), (110, 220, 210))
         y = 128
@@ -880,7 +896,7 @@ class FarewellScene:
         ]
 
     def card_rect(self, i):
-        return pygame.Rect(40 + (i % 4) * 222, 90 + (i // 4) * 232, 210, 222)
+        return roster_rect(i, len(self.game.roster))
 
     def click(self, pos):
         if self.chosen is not None:
@@ -928,18 +944,14 @@ class FarewellScene:
             rect = self.card_rect(i)
             made = job_for_member(member) is not None
             ui.panel(screen, rect, 235, ui.GOLD if made else (70, 70, 85))
-            face = face_image(member, 130, 180)
-            if not made:
-                face = face.copy()
-                face.set_alpha(110)
-            screen.blit(face, (rect.centerx - face.get_width() // 2, rect.y + 10))
-            ui.text(screen, member.name, rect.centerx, rect.y + 160, 18, center=True)
+            draw_roster_face(screen, member, rect, 255 if made else 110)
+            ui.text(screen, member.name, rect.centerx, rect.bottom - 34, 18, center=True)
             if made:
-                ui.text(screen, f"{member.job_name()}  Lv{member.level}", rect.centerx, rect.y + 186, 14, ui.GRAY, center=True)
+                ui.text(screen, f"{member.job_name()}  Lv{member.level}", rect.centerx, rect.bottom - 13, 14, ui.GRAY, center=True)
                 if rect.collidepoint(mouse) and self.chosen is None:
                     pygame.draw.rect(screen, ui.RED, rect, 3, border_radius=10)
             else:
-                ui.text(screen, "はじめからの仲間", rect.centerx, rect.y + 186, 14, ui.GRAY, center=True)
+                ui.text(screen, "はじめからの仲間", rect.centerx, rect.bottom - 13, 14, ui.GRAY, center=True)
         self.back.draw(screen, mouse)
         if self.chosen is not None:
             ui.dim(screen, 140)

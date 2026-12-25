@@ -63,19 +63,28 @@ def draw_member_card(screen, member, rect, active):
         else:
             ui.text(screen, "倒れている", x, rect.y + 56, 18, ui.RED)
     else:
-        face = face_image(member, 58, 64)
-        screen.blit(face, (rect.x + 6, rect.y + 6))
-        x = rect.x + 12 + face.get_width()
-        ui.text(screen, member.name, x, rect.y + 8, 16, name_color)
-        ui.text(screen, f"Lv{member.level} {member.job_name()}", x, rect.y + 34, 13, ui.GRAY)
-        w = rect.width - 16
+        # 左に 絵を 大きく、右に 文字
+        face = face_image(member, rect.height - 6, 76)
+        screen.blit(face, (rect.x + 42 - face.get_width() // 2, rect.bottom - 4 - face.get_height()))
+        x = rect.x + 82
+        w = rect.right - x - 9
+        # 長い 名前は 文字を 小さくして 枠に おさめる
+        size = 16
+        while size > 10 and ui.font(size).size(member.name)[0] > w:
+            size = size - 1
+        ui.text(screen, member.name, x, rect.y + 7 + (16 - size) // 2, size, name_color)
+        job = f"Lv{member.level} {member.job_name()}"
+        size = 13
+        while size > 10 and ui.font(size).size(job)[0] > w:
+            size = size - 1
+        ui.text(screen, job, x, rect.y + 31, size, ui.GRAY)
         if member.is_alive():
-            ui.text(screen, f"HP {member.hp}/{member.max_hp}", rect.x + 8, rect.y + 64, 14)
-            ui.bar(screen, rect.x + 8, rect.y + 84, w, 7, member.hp, member.max_hp, hp_color)
-            ui.text(screen, f"MP {member.mp}/{member.max_mp}", rect.x + 8, rect.y + 94, 14)
-            ui.bar(screen, rect.x + 8, rect.y + 114, w, 7, member.mp, member.max_mp, ui.BLUE)
+            ui.text(screen, f"HP {member.hp}/{member.max_hp}", x, rect.y + 53, 14)
+            ui.bar(screen, x, rect.y + 74, w, 7, member.hp, member.max_hp, hp_color)
+            ui.text(screen, f"MP {member.mp}/{member.max_mp}", x, rect.y + 87, 14)
+            ui.bar(screen, x, rect.y + 108, w, 7, member.mp, member.max_mp, ui.BLUE)
         else:
-            ui.text(screen, "倒れている", rect.x + 8, rect.y + 80, 15, ui.RED)
+            ui.text(screen, "倒れている", x, rect.y + 72, 15, ui.RED)
     if member.guarding and rect.width >= 260:
         ui.text(screen, "防御中", rect.right - 12, rect.bottom - 26, 14, ui.BLUE, right=True)
 
@@ -104,15 +113,14 @@ def draw_status(screen, party):
     count = len(party.members)
     column = 840 // count
     size = 17
-    face_height = 150
+    face_height = 172
     if count >= 4:
         size = 14
-        face_height = 120
     for i in range(count):
         member = party.members[i]
         x = 60 + i * column
         face = face_image(member, face_height, column - 10)
-        screen.blit(face, (x + column // 2 - face.get_width() // 2, 240 - face.get_height()))
+        screen.blit(face, (x + (column - 10) // 2 - face.get_width() // 2, 246 - face.get_height()))
         y = 250
         rows = [
             f"{member.name}（{member.job_name()}）",
