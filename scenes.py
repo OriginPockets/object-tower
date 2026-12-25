@@ -1,0 +1,1207 @@
+# ==============================================
+# scenes.py  画面（シーン）のクラス
+#
+#   TitleScene  … タイトル
+#   StoryScene  … 物語の文章（オープニング・ボス前・エンディング・全滅）
+#   TownScene   … 村
+#   ShopScene   … お店
+#   DungeonScene… 洞くつ
+#   BattleScene … 戦闘
+#
+# どのシーンも click(pos) / update() / draw(screen) の3つのメソッドを持ちます。
+# （親クラスはありません。同じ名前のメソッドをそれぞれが持っているだけです）
+# ==============================================
+import math
+
+import pygame
+
+import data
+import messages
+import save_data
+import story
+import ui
+from characters import Mage, Priest
+from messages import say
+from ui import Button, Chooser, make_button
+
+
+# ----------------------------------------------
+# いろいろな画面で使う部品
+# ----------------------------------------------
+def face_image(member, height, max_width):
+    """顔の画像（高さ height、はば max_width におさまる大きさ）"""
+    face = ui.image(member.image, height=height)
+    if face.get_width() > max_width:
+        face = ui.image(member.image, width=max_width)
+    if not member.is_alive():
+        face = face.copy()
+        face.fill((90, 90, 90, 255), special_flags=pygame.BLEND_RGBA_MULT)
+    return face
+
+
+def draw_member_card(screen, member, rect, active):
+    """仲間1人ぶんのカード（顔・HP・MP）。せまいカードは小さめのならべ方にする"""
+    rect = pygame.Rect(rect)
+    ui.panel(screen, rect, 225, ui.YELLOW if active else ui.GOLD)
+    name_color = ui.YELLOW if active else ui.WHITE
+    hp_color = ui.GREEN if member.hp * 4 > member.max_hp else ui.RED
+    if rect.width >= 260:
+        face = face_image(member, rect.height - 12, 110)
+        screen.blit(face, (rect.x + 6, rect.bottom - 6 - face.get_height()))
+        x = rect.x + 16 + face.get_width()
+        w = rect.right - x - 12
+        ui.text(screen, f"{member.name}  Lv{member.level}", x, rect.y + 8, 19, name_color)
+        ui.text(screen, member.job_name(), rect.right - 12, rect.y + 11, 15, ui.GRAY, right=True)
+        if member.is_alive():
+            ui.text(screen, f"HP {member.hp}/{member.max_hp}", x, rect.y + 40, 16)
+            ui.bar(screen, x, rect.y + 64, w, 9, member.hp, member.max_hp, hp_color)
+            ui.text(screen, f"MP {member.mp}/{member.max_mp}", x, rect.y + 78, 16)
+            ui.bar(screen, x, rect.y + 102, w, 9, member.mp, member.max_mp, ui.BLUE)
+        else:
+            ui.text(screen, "たおれている", x, rect.y + 56, 18, ui.RED)
+    else:
+        face = face_image(member, 58, 64)
+        screen.blit(face, (rect.x + 6, rect.y + 6))
+        x = rect.x + 12 + face.get_width()
+        ui.text(screen, member.name, x, rect.y + 8, 16, name_color)
+        ui.text(screen, f"Lv{member.level} {member.job_name()}", x, rect.y + 34, 13, ui.GRAY)
+        w = rect.width - 16
+        if member.is_alive():
+            ui.text(screen, f"HP {member.hp}/{member.max_hp}", rect.x + 8, rect.y + 64, 14)
+            ui.bar(screen, rect.x + 8, rect.y + 84, w, 7, member.hp, member.max_hp, hp_color)
+            ui.text(screen, f"MP {member.mp}/{member.max_mp}", rect.x + 8, rect.y + 94, 14)
+            ui.bar(screen, rect.x + 8, rect.y + 114, w, 7, member.mp, member.max_mp, ui.BLUE)
+        else:
+            ui.text(screen, "たおれている", rect.x + 8, rect.y + 80, 15, ui.RED)
+    if member.guarding and rect.width >= 260:
+        ui.text(screen, "ぼうぎょ中", rect.right - 12, rect.bottom - 26, 14, ui.BLUE, right=True)
+
+
+def card_rects(count):
+    """画面下にならぶ count 人ぶんのカードの位置（人数に合わせて はばを変える）"""
+    gap = 12
+    width = (940 - gap * (count - 1)) // count
+    rects = []
+    for i in range(count):
+        rects.append(pygame.Rect(10 + i * (width + gap), 500, width, 130))
+    return rects
+
+
+def draw_party_cards(screen, party, active_member):
+    rects = card_rects(len(party.members))
+    for i in range(len(party.members)):
+        draw_member_card(screen, party.members[i], rects[i], party.members[i] == active_member)
+
+
+def draw_status(screen, party):
+    """「つよさ」画面（人数に合わせて列のはばを変える）"""
+    ui.dim(screen, 170)
+    ui.panel(screen, (40, 30, 880, 580), 245)
+    ui.text(screen, "つよさ", 480, 58, 26, ui.YELLOW, center=True)
+    count = len(party.members)
+    column = 840 // count
+    size = 17
+    face_height = 150
+    if count >= 4:
+        size = 14
+        face_height = 120
+    for i in range(count):
+        member = party.members[i]
+        x = 60 + i * column
+        face = face_image(member, face_height, column - 10)
+        screen.blit(face, (x + column // 2 - face.get_width() // 2, 240 - face.get_height()))
+        y = 250
+        rows = [
+            f"{member.name}（{member.job_name()}）",
+            f"Lv{member.level}  HP {member.hp}/{member.max_hp}",
+            f"MP {member.mp}/{member.max_mp}",
+            f"こうげき {member.attack}  ぼうぎょ {member.defense}",
+            f"すばやさ {member.speed}",
+            f"ぶき：{member.weapon_name}",
+            f"ぼうぐ：{member.armor_name}",
+            f"つぎのLvまで {member.next_level_exp() - member.exp}",
+        ]
+        for row in rows:
+            ui.text(screen, row, x, y, size)
+            y = y + size + 9
+    ui.text(screen, f"所持金 {party.gold}G", 70, 480, 20, ui.YELLOW)
+    x = 70
+    for item in party.item_kinds():
+        icon = ui.image(item.image, height=40)
+        screen.blit(icon, (x, 510))
+        ui.text(screen, f"×{party.count_item(item.name)}", x + 42, 520, 17)
+        x = x + 100
+    if len(party.items) == 0:
+        ui.text(screen, "どうぐ：なし", 70, 520, 17, ui.GRAY)
+    ui.text(screen, "クリックで とじる", 480, 584, 16, ui.GRAY, center=True)
+
+
+def member_chooser(title, members):
+    """仲間をえらぶポップアップ"""
+    labels = []
+    icons = []
+    for member in members:
+        if member.is_alive():
+            labels.append(f"{member.name}   HP {member.hp}/{member.max_hp}   MP {member.mp}/{member.max_mp}")
+        else:
+            labels.append(f"{member.name}   （たおれている）")
+        icons.append(member.image)
+    return Chooser(title, labels, icons, None)
+
+
+class ItemUse:
+    """「どうぐ」→「だれに」の2段階でアイテムを使うポップアップ"""
+
+    def __init__(self, party):
+        self.party = party
+        self.kinds = party.item_kinds()
+        self.item = None
+        labels = []
+        icons = []
+        for item in self.kinds:
+            labels.append(f"{item.name} ×{party.count_item(item.name)}　{item.description}")
+            icons.append(item.image)
+        self.chooser = Chooser("どの どうぐを つかう？", labels, icons, None)
+
+    def draw(self, screen, mouse):
+        self.chooser.draw(screen, mouse)
+
+    def click(self, pos):
+        """"used"（使った）/ "failed"（使えなかった）/ "cancel" / None"""
+        number = self.chooser.click(pos)
+        if number is None:
+            return None
+        if number == -1:
+            return "cancel"
+        if self.item is None:
+            self.item = self.kinds[number]
+            self.chooser = member_chooser(f"{self.item.name}を だれに つかう？", self.party.members)
+            return None
+        if self.party.use_item(self.item, self.party.members[number]):
+            return "used"
+        return "failed"
+
+
+def hero_sprite(member, pose):
+    """戦闘ステージに立つミニキャラの画像
+    画像ファイル名が "allen.png" なら "allen_stand.png" / "allen_act.png" を使う。
+    ミニキャラがないときは、顔の画像を小さくして使う。
+    """
+    name = member.image[:-4] + "_" + pose + ".png"
+    if ui.has_image(name):
+        return ui.image_scaled(name, 1.9)
+    return ui.image(member.image, height=120)
+
+
+class Popup:
+    """ダメージや回復の数字（ふわっと上に消える）"""
+
+    def __init__(self, label, x, y, color):
+        self.label = label
+        self.x = x
+        self.y = y
+        self.color = color
+        self.timer = 55
+
+    def update(self):
+        self.timer = self.timer - 1
+        self.y = self.y - 0.9
+
+    def draw(self, screen):
+        ui.text(screen, self.label, self.x, int(self.y), 30, self.color, center=True)
+
+
+# ----------------------------------------------
+# タイトル
+# ----------------------------------------------
+class TitleScene:
+    def __init__(self, game):
+        self.game = game
+        self.frame = 0
+        self.popup = None
+        self.note = ""
+        if save_data.exists():
+            self.buttons = [
+                make_button("つづきから", (380, 424, 200, 52), "continue"),
+                make_button("はじめから", (380, 486, 200, 46), "new"),
+                make_button("おわる", (380, 542, 200, 46), "quit"),
+            ]
+        else:
+            self.buttons = [
+                make_button("はじめる", (380, 470, 200, 52), "start"),
+                make_button("おわる", (380, 535, 200, 46), "quit"),
+            ]
+        if ui.WEB:
+            self.buttons.pop()   # ブラウザ版は タブを とじれば よいので「おわる」は 出さない
+
+    def click(self, pos):
+        if self.popup is not None:
+            number = self.popup.click(pos)
+            if number == 0:
+                save_data.keep_copy("save_old.json")   # まちがえて えらんでも もどせるように
+                self.game.new_game()
+            if number is not None:
+                self.popup = None
+            return
+        for button in self.buttons:
+            if button.hit(pos):
+                if button.action == "start":
+                    self.game.new_game()
+                elif button.action == "new":
+                    self.popup = Chooser("前の冒険の セーブは 消えます", ["はじめから あそぶ"], None, None)
+                elif button.action == "continue":
+                    if not self.game.continue_game():
+                        save_data.keep_copy("save_broken.json")
+                        self.note = "セーブを 読めませんでした。「はじめから」で あそべます。"
+                else:
+                    self.game.running = False
+
+    def update(self):
+        self.frame = self.frame + 1
+
+    def draw(self, screen):
+        screen.blit(ui.background("bg_lair.png"), (0, 0))
+        ui.dim(screen, 120)
+        logo = ui.image("logo.png", width=640)
+        screen.blit(logo, (480 - logo.get_width() // 2, 60))
+        star = ui.image("star.png", height=110)
+        y = 330 + int(math.sin(self.frame / 25) * 10)
+        screen.blit(star, (480 - star.get_width() // 2, y - star.get_height() // 2))
+        for i in range(3):
+            face = ui.image(["allen.png", "mina.png", "sera.png"][i], height=150)
+            x = [90, 700, 820][i]
+            screen.blit(face, (x, 300))
+        for button in self.buttons:
+            button.draw(screen, pygame.mouse.get_pos())
+        if self.note != "":
+            ui.text(screen, self.note, 480, 612, 17, ui.YELLOW, center=True)
+        if self.popup is not None:
+            self.popup.draw(screen, pygame.mouse.get_pos())
+
+
+# ----------------------------------------------
+# 物語の文章
+# ----------------------------------------------
+class StoryScene:
+    def __init__(self, game, lines, background, next_scene, picture):
+        self.game = game
+        self.lines = lines
+        self.background = background
+        self.next_scene = next_scene   # 読みおわったら行く画面の名前
+        self.picture = picture         # まん中に出す画像（なければ None）
+        self.shown = 1
+        self.frame = 0
+        self.skip = make_button("スキップ", (830, 20, 110, 40), "skip")
+
+    def click(self, pos):
+        if self.skip.hit(pos) or self.shown >= len(self.lines):
+            self.game.go(self.next_scene)
+            return
+        self.shown = self.shown + 1
+        # 空行はとばす
+        while self.shown < len(self.lines) and self.lines[self.shown - 1] == "":
+            self.shown = self.shown + 1
+
+    def update(self):
+        self.frame = self.frame + 1
+
+    def draw(self, screen):
+        screen.blit(ui.background(self.background), (0, 0))
+        ui.dim(screen, 110)
+        if self.picture is not None:
+            pic = ui.image(self.picture, height=150)
+            y = 150 - min(self.frame, 120) // 2 + int(math.sin(self.frame / 20) * 6)
+            screen.blit(pic, (480 - pic.get_width() // 2, y))
+        ui.panel(screen, (60, 270, 840, 340), 225)
+        y = 290
+        for s in self.lines[:self.shown][-10:]:
+            ui.text(screen, s, 90, y, 20)
+            y = y + 31
+        if self.frame // 30 % 2 == 0:
+            ui.text(screen, "▼ クリック", 880, 575, 16, ui.YELLOW, right=True)
+        self.skip.draw(screen, pygame.mouse.get_pos())
+
+
+# ----------------------------------------------
+# 村
+# ----------------------------------------------
+class TownScene:
+    def __init__(self, game):
+        self.game = game
+        self.town = game.town
+        self.party = game.party
+        self.popup = None          # Chooser か ItemUse
+        self.popup_kind = ""
+        self.show_status = False
+        self.night = 0             # 宿屋に泊まったときの暗転
+        self.buttons = []
+
+    def make_buttons(self):
+        inn_price = self.town.inn.total_price(self.party)
+        labels = ["武器屋", "防具屋", "道具屋", f"宿屋に とまる（{inn_price}G）", "冒険者ギルド",
+                  "町の人と はなす", "どうぐを つかう", "つよさを みる"]
+        actions = ["shop0", "shop1", "shop2", "inn", "guild", "talk", "item", "status"]
+        self.buttons = [
+            make_button("クエストへ行く", (710, 74, 240, 46), "dungeon"),
+            make_button("スキルアップ", (710, 126, 240, 46), "trials"),
+            make_button("セーブ", (640, 18, 100, 38), "save"),
+        ]
+        for i in range(len(labels)):
+            self.buttons.append(make_button(labels[i], (710, 182 + i * 39, 240, 36), actions[i]))
+
+    def click(self, pos):
+        if self.night > 0:
+            return
+        if self.show_status:
+            self.show_status = False
+            return
+        if self.popup is not None:
+            result = self.popup.click(pos)
+            if self.popup_kind == "talk":
+                if result is not None and result != -1:
+                    self.town.npcs[result].talk()
+                if result is not None:
+                    self.popup = None
+            elif result is not None:
+                self.popup = None
+            return
+        for button in self.buttons:
+            if button.hit(pos):
+                self.press(button.action)
+
+    def press(self, action):
+        if action.startswith("shop"):
+            shop = self.town.shops[int(action[4])]
+            self.game.scene = ShopScene(self.game, shop)
+        elif action == "inn":
+            if self.town.inn.stay(self.party):
+                self.night = 90
+        elif action == "talk":
+            names = []
+            for npc in self.town.npcs:
+                names.append(npc.name)
+            self.popup = Chooser("だれと はなす？", names, None, None)
+            self.popup_kind = "talk"
+        elif action == "item":
+            if len(self.party.items) == 0:
+                say("どうぐを もっていない。")
+            else:
+                self.popup = ItemUse(self.party)
+                self.popup_kind = "item"
+        elif action == "status":
+            self.show_status = True
+        elif action == "dungeon":
+            self.game.go("dungeon_enter")
+        elif action == "guild":
+            self.game.go("guild")
+        elif action == "trials":
+            self.game.go("trials")
+        elif action == "save":
+            if save_data.write(self.game):
+                say("セーブした！ つぎは タイトルの「つづきから」で はじめられる。")
+
+    def update(self):
+        if self.night > 0:
+            self.night = self.night - 1
+        self.make_buttons()
+
+    def draw(self, screen):
+        mouse = pygame.mouse.get_pos()
+        screen.blit(ui.background("bg_village.png"), (0, 0))
+        ui.panel(screen, (10, 10, 940, 54), 215)
+        ui.text(screen, self.town.name, 30, 22, 24, ui.YELLOW)
+        ui.text(screen, f"所持金 {self.party.gold}G", 930, 24, 20, right=True)
+        for button in self.buttons:
+            button.draw(screen, mouse)
+        ui.draw_messages(screen, messages.recent(6), (10, 378, 690, 114))
+        draw_party_cards(screen, self.party, None)
+        if self.popup is not None:
+            self.popup.draw(screen, mouse)
+        if self.show_status:
+            draw_status(screen, self.party)
+        if self.night > 0:
+            # 暗くなって、また明るくなる
+            ui.dim(screen, int(255 * math.sin(math.pi * self.night / 90)))
+
+
+# ----------------------------------------------
+# お店
+# ----------------------------------------------
+class ShopScene:
+    def __init__(self, game, shop):
+        self.game = game
+        self.shop = shop
+        self.party = game.party
+        self.chooser = None
+        self.buying = None
+        self.buttons = []
+        say(f"{self.shop.name}「{self.shop.keeper_line}」")
+
+    def make_buttons(self):
+        self.buttons = []
+        for i in range(len(self.shop.goods)):
+            item = self.shop.goods[i]
+            ok = self.party.gold >= item.price
+            self.buttons.append(Button("かう", (770, 140 + i * 82, 120, 48), i, ok, None))
+        self.buttons.append(make_button("店を でる", (770, 470, 150, 46), "exit"))
+
+    def click(self, pos):
+        if self.chooser is not None:
+            number = self.chooser.click(pos)
+            if number is None:
+                return
+            if number != -1:
+                self.shop.sell(self.party, self.buying, self.party.members[number])
+            self.chooser = None
+            return
+        for button in self.buttons:
+            if button.hit(pos):
+                if button.action == "exit":
+                    say("店主「また きてくれよな！」")
+                    self.game.go("town")
+                    return
+                item = self.shop.goods[button.action]
+                if self.shop.is_equipment(item):
+                    self.buying = item
+                    labels = []
+                    icons = []
+                    for member in self.party.members:
+                        labels.append(f"{member.name}  ぶき:{member.weapon_name}  ぼうぐ:{member.armor_name}")
+                        icons.append(member.image)
+                    self.chooser = Chooser(f"{item.name}を だれが そうびする？", labels, icons, None)
+                else:
+                    self.shop.sell(self.party, item, None)
+
+    def update(self):
+        self.make_buttons()
+
+    def draw(self, screen):
+        mouse = pygame.mouse.get_pos()
+        screen.blit(ui.background("bg_village.png"), (0, 0))
+        ui.dim(screen, 100)
+        ui.panel(screen, (40, 20, 880, 520), 235)
+        ui.text(screen, f"【{self.shop.name}】", 70, 40, 26, ui.YELLOW)
+        ui.text(screen, f"所持金 {self.party.gold}G", 890, 46, 21, right=True)
+        for i in range(len(self.shop.goods)):
+            item = self.shop.goods[i]
+            y = 130 + i * 82
+            pygame.draw.line(screen, (60, 66, 90), (70, y + 72), (890, y + 72))
+            icon = ui.image(item.image, height=64)
+            screen.blit(icon, (80, y))
+            ui.text(screen, item.name, 170, y + 4, 22)
+            ui.text(screen, item.description, 170, y + 38, 17, ui.GRAY)
+            ui.text(screen, f"{item.price}G", 740, y + 14, 22, ui.YELLOW, right=True)
+        for button in self.buttons:
+            button.draw(screen, mouse)
+        ui.draw_messages(screen, messages.recent(3), (40, 548, 880, 84), 17)
+        if self.chooser is not None:
+            self.chooser.draw(screen, mouse)
+
+
+# ----------------------------------------------
+# 洞くつ
+# ----------------------------------------------
+class DungeonScene:
+    def __init__(self, game, entering):
+        self.game = game
+        self.party = game.party
+        self.dungeon = game.dungeon
+        self.popup = None
+        self.show_status = False
+        self.walk_timer = 0
+        self.treasure = None
+        self.treasure_timer = 0
+        self.flash = 0
+        if entering:
+            self.dungeon.enter()
+        self.buttons = [
+            make_button("すすむ", (710, 90, 240, 60), "walk"),
+            make_button("どうぐを つかう", (710, 162, 240, 46), "item"),
+            make_button("つよさを みる", (710, 218, 240, 46), "status"),
+            make_button("村へ もどる", (710, 274, 240, 46), "town"),
+        ]
+
+    def click(self, pos):
+        if self.walk_timer > 0:
+            return
+        if self.show_status:
+            self.show_status = False
+            return
+        if self.popup is not None:
+            if self.popup.click(pos) is not None:
+                self.popup = None
+            return
+        for button in self.buttons:
+            if button.hit(pos):
+                if button.action == "walk":
+                    self.walk_timer = 14
+                elif button.action == "item":
+                    if len(self.party.items) == 0:
+                        say("どうぐを もっていない。")
+                    else:
+                        self.popup = ItemUse(self.party)
+                elif button.action == "status":
+                    self.show_status = True
+                else:
+                    say("みんなは 村へ もどった。")
+                    self.game.go("town")
+
+    def step(self):
+        """1歩すすんだ結果"""
+        event = self.dungeon.walk()
+        index = self.dungeon.floor_index
+        if event == "battle":
+            self.game.start_battle(data.make_enemies(index), None)
+        elif event == "treasure":
+            item = data.make_treasure(index)
+            say(f"{story.TREASURE} {item.name}を てにいれた！")
+            self.party.add_item(item)
+            self.treasure = item
+            self.treasure_timer = 80
+        elif event == "stairs":
+            if index == 1 and len(self.party.members) < 4:
+                say("4人の封印だ。村のギルドで「試練1」を解き、仲間を4人以上 編成しよう。")
+                return
+            guardian = data.make_floor_guardian(index)
+            self.game.start_battle([guardian], guardian)
+        elif event == "boss":
+            self.game.go("boss_story")
+        else:
+            say("すすんだ……。なにも なかった。")
+
+    def update(self):
+        if self.walk_timer > 0:
+            self.walk_timer = self.walk_timer - 1
+            if self.walk_timer == 0:
+                self.step()
+        if self.treasure_timer > 0:
+            self.treasure_timer = self.treasure_timer - 1
+        if self.flash > 0:
+            self.flash = self.flash - 1
+
+    def draw(self, screen):
+        mouse = pygame.mouse.get_pos()
+        bg = ui.background("bg_cave.png")
+        if self.walk_timer > 0:
+            # 歩いているあいだ、少しずつ前に進むように拡大する
+            zoom = 1 + (14 - self.walk_timer) * 0.012
+            big = pygame.transform.smoothscale(bg, (int(ui.WIDTH * zoom), int(ui.HEIGHT * zoom)))
+            screen.blit(big, ((ui.WIDTH - big.get_width()) // 2, (ui.HEIGHT - big.get_height()) // 2))
+        else:
+            screen.blit(bg, (0, 0))
+        # 深い階ほど暗くする
+        ui.dim(screen, 30 + self.dungeon.floor_index * 45)
+        floor = self.dungeon.current_floor()
+        ui.panel(screen, (10, 10, 940, 54), 215)
+        ui.text(screen, f"{self.dungeon.name}  {floor.name}", 30, 22, 24, ui.YELLOW)
+        ui.text(screen, f"{self.dungeon.position} / {floor.steps} 歩", 690, 26, 18, right=True)
+        ui.bar(screen, 710, 30, 220, 14, self.dungeon.position, floor.steps, ui.GOLD)
+        for button in self.buttons:
+            button.draw(screen, mouse)
+        ui.draw_messages(screen, messages.recent(6), (10, 378, 690, 114))
+        draw_party_cards(screen, self.party, None)
+        if self.treasure_timer > 0:
+            icon = ui.image(self.treasure.image, height=110)
+            ui.panel(screen, (300, 130, 360, 210), 235)
+            ui.text(screen, "たからばこを みつけた！", 480, 160, 22, ui.YELLOW, center=True)
+            screen.blit(icon, (480 - icon.get_width() // 2, 185))
+            ui.text(screen, self.treasure.name, 480, 312, 20, center=True)
+        if self.flash > 0:
+            cover = pygame.Surface((ui.WIDTH, ui.HEIGHT), pygame.SRCALPHA)
+            cover.fill((0, 0, 0, self.flash * 6))
+            screen.blit(cover, (0, 0))
+        if self.popup is not None:
+            self.popup.draw(screen, mouse)
+        if self.show_status:
+            draw_status(screen, self.party)
+
+
+# ----------------------------------------------
+# 戦闘
+# ----------------------------------------------
+GAUGE_PER_ACTION = 10   # 仲間が 1回 行動するごとに たまる 必殺技の ゲージ
+
+
+class BattleScene:
+    def __init__(self, game, battle, boss):
+        self.game = game
+        self.battle = battle
+        self.party = battle.party
+        self.boss = boss                 # ボス戦なら Boss のインスタンス、ふつうは None
+        self.state = "intro"             # intro / command / target / enemy / win / lose / escaped
+        self.timer = 45
+        self.hero_index = -1
+        self.member = None               # 今コマンドを選んでいる仲間
+        self.popup = None                # Chooser か ItemUse
+        self.popup_kind = ""
+        self.skill_number = -1
+        self.target_list = []
+        self.enemy_queue = []
+        self.effects = []                # Popup のリスト
+        self.shake = {}                  # キャラ → ゆれる残りフレーム
+        self.lunge = {}                  # 敵 → 前に出る残りフレーム
+        self.acting = {}                 # 仲間 → 前に踏み出している残りフレーム
+        self.skill_icon = None           # 頭の上に出す とくぎのアイコン
+        self.skill_icon_member = None
+        self.skill_icon_timer = 0
+        self.enemy_rects = []
+        self.hero_rects = []
+        self.before = []
+        self.frame = 0
+        self.buttons = []
+        self.cancel_button = make_button("もどる", (20, 440, 140, 42), "cancel")
+        self.boss_angry = False          # ボスが 怒りのせりふを 言ったら True
+        self.arena = False               # 試練7の 闘技場なら True（main.py の start_arena が 設定）
+        self.charm_flash = 0             # お守りが 光っている 残りフレーム
+        for enemy in battle.enemies:
+            say(f"{enemy.name}が あらわれた！")
+        if boss is not None:
+            boss.speak_intro()
+
+    # ---------- 順番の管理 ----------
+    def next_hero(self):
+        """次に行動する仲間へ。もういなければ敵の番"""
+        self.hero_index = self.hero_index + 1
+        while self.hero_index < len(self.party.members):
+            member = self.party.members[self.hero_index]
+            if member.is_alive():
+                self.member = member
+                member.guarding = False
+                self.state = "command"
+                self.make_command_buttons()
+                return
+            self.hero_index = self.hero_index + 1
+        self.member = None
+        self.enemy_queue = self.battle.alive_enemies()
+        if self.boss is not None and self.boss.is_angry():
+            # ボスは HPが 半分より へると、1ターンに 2回 行動する
+            if not self.boss_angry:
+                self.boss_angry = True
+                self.boss.speak_angry()
+            self.enemy_queue.append(self.boss)
+        self.state = "enemy"
+        self.timer = 30
+
+    def make_command_buttons(self):
+        skill_label = "とくぎ"
+        if isinstance(self.member, (Mage, Priest)):
+            skill_label = "まほう"
+        labels = ["こうげき", skill_label, "どうぐ", "ぼうぎょ", "にげる"]
+        actions = ["attack", "skill", "item", "guard", "run"]
+        self.buttons = []
+        for i in range(5):
+            x = 22 + (i % 2) * 146
+            y = 374 + (i // 2) * 39
+            self.buttons.append(Button(labels[i], (x, y, 138, 34), actions[i], True, None))
+        self.buttons[4].enabled = self.battle.can_escape
+        if self.game.ultimate is not None:
+            # 試練6の 必殺技。ゲージが 100 に なると 押せる
+            try:
+                label = "必殺技！" if self.game.ultimate.ready else f"必殺 {self.game.ultimate.gauge}%"
+                ready = self.game.ultimate.ready
+            except Exception:
+                label = "必殺技"
+                ready = False
+            self.buttons.append(Button(label, (168, 452, 138, 34), "ultimate", True, None))
+            self.buttons[5].enabled = ready
+
+    def add_gauge(self):
+        """仲間が 行動するたびに 必殺技の ゲージを ためる（試練6：@property の setter が 動く）"""
+        ultimate = self.game.ultimate
+        if ultimate is None:
+            return
+        try:
+            ultimate.gauge = ultimate.gauge + GAUGE_PER_ACTION
+        except Exception as error:
+            say(f"必殺技の ゲージで エラーが起きた！（{type(error).__name__}: {error}）")
+
+    def strike(self):
+        """必殺技を 使う"""
+        self.remember_hp()
+        self.acting[self.member] = 30
+        try:
+            self.game.ultimate.strike(self.member, self.battle.alive_enemies())
+            self.game.ultimate.gauge = -GAUGE_PER_ACTION   # setter が 0 に おさめる
+        except Exception as error:
+            say(f"必殺技で エラーが起きた！（{type(error).__name__}: {error}）")
+        self.after_action()
+
+    # ---------- ダメージ表示のための記録 ----------
+    def remember_hp(self):
+        self.before = []
+        for character in self.party.members + self.battle.enemies:
+            self.before.append([character, character.hp])
+
+    def show_changes(self):
+        for pair in self.before:
+            character = pair[0]
+            diff = character.hp - pair[1]
+            if diff == 0:
+                continue
+            x, y = self.position_of(character)
+            # 同じ場所に数字が重ならないよう、少しずらす
+            for effect in self.effects:
+                if abs(effect.x - x) < 20 and effect.timer > 30:
+                    y = y - 34
+            if diff < 0:
+                self.effects.append(Popup(str(-diff), x, y, ui.WHITE))
+                self.shake[character] = 18
+            else:
+                self.effects.append(Popup(f"+{diff}", x, y, ui.GREEN))
+
+    def position_of(self, character):
+        for pair in self.enemy_rects + self.hero_rects:
+            if pair[0] == character:
+                return pair[1].centerx, pair[1].y + pair[1].height // 3
+        return 480, 300
+
+    def after_action(self):
+        """仲間が行動したあと：少し待ってから次へ"""
+        self.add_gauge()
+        if not self.arena:
+            self.battle.limit_stats()
+        self.show_changes()
+        self.state = "wait"
+        self.timer = 32
+
+    def win(self):
+        self.battle.give_reward()
+        if self.arena:
+            import lessons
+            lessons.mark_passed("arena_final_win")
+            say("闘技場を 制覇した！ オブジェクト指向マスターの 称号を 手に入れた！")
+        if self.boss is not None:
+            self.boss.speak_last_words()
+        self.state = "win"
+        self.timer = 30
+
+    # ---------- 行動 ----------
+    def attack(self, target):
+        self.remember_hp()
+        self.acting[self.member] = 30
+        try:
+            self.member.normal_attack(target)
+        except Exception as error:
+            # 転職の試練で 書いた normal_attack に まちがいがあっても 止まらないように
+            say(f"こうげきで エラーが起きた！（{type(error).__name__}: {error}）")
+        self.after_action()
+
+    def cast(self, target):
+        self.remember_hp()
+        skill = self.member.skills()[self.skill_number]
+        try:
+            ok = self.member.use_skill(self.skill_number, target, self.battle.alive_enemies(), self.party.members)
+        except Exception as error:
+            # ギルドで作ったクラスに まちがいがあっても、ゲームが止まらないようにする
+            say(f"{skill.name}で エラーが起きた！（{type(error).__name__}: {error}）")
+            say("ギルドで コードを 直してみよう。")
+            ok = False
+        if ok:
+            self.acting[self.member] = 30
+            if skill.icon is not None:
+                self.skill_icon = skill.icon
+                self.skill_icon_member = self.member
+                self.skill_icon_timer = 40
+            self.after_action()
+
+    def choose_skill(self, number):
+        self.skill_number = number
+        skill = self.member.skills()[number]
+        if skill.target == "enemy":
+            if len(self.battle.alive_enemies()) == 1:
+                self.cast(self.battle.alive_enemies()[0])
+            else:
+                self.state = "target"
+                self.popup_kind = "skill"
+        elif skill.target == "ally" or skill.target == "fallen":
+            self.target_list = []
+            for member in self.party.members:
+                if member.is_alive() == (skill.target == "ally"):
+                    self.target_list.append(member)
+            self.popup = member_chooser(f"{skill.name}を だれに？", self.target_list)
+            self.popup_kind = "ally"
+        else:
+            self.cast(None)
+
+    def open_skills(self):
+        skills = self.member.skills()
+        labels = []
+        enabled = []
+        for skill in skills:
+            labels.append(f"{skill.name}（MP{skill.mp}）　{skill.description}")
+            ok = self.member.mp >= skill.mp
+            if skill.target == "fallen":
+                ok = ok and len(self.party.alive_members()) < len(self.party.members)
+            enabled.append(ok)
+        icons = []
+        for skill in skills:
+            icons.append(skill.icon)
+        self.popup = Chooser(f"{self.member.name}の とくぎ・まほう", labels, icons, enabled)
+        self.popup_kind = "skills"
+
+    # ---------- クリック ----------
+    def click(self, pos):
+        if self.state in ["win", "lose", "escaped"]:
+            if self.timer > 0:
+                return
+            if self.arena:
+                # 闘技場は 負けても お金は へらない。全回復して ギルドへ
+                self.party.full_recover()
+                self.game.go("guild")
+            elif self.state == "win" and self.boss is not None:
+                if self.game.dungeon.is_last_floor():
+                    self.game.go("ending")
+                else:
+                    self.game.dungeon.go_down()
+                    self.game.go("dungeon")
+            elif self.state == "lose":
+                self.game.go("game_over")
+            else:
+                self.game.go("dungeon")
+            return
+        if self.popup is not None:
+            self.click_popup(pos)
+            return
+        if self.state == "target":
+            if self.cancel_button.hit(pos):
+                self.state = "command"
+                return
+            for pair in self.enemy_rects:
+                if pair[0].is_alive() and pair[1].collidepoint(pos):
+                    self.state = "command"
+                    if self.popup_kind == "attack":
+                        self.attack(pair[0])
+                    else:
+                        self.cast(pair[0])
+                    return
+            return
+        if self.state != "command":
+            return
+        for button in self.buttons:
+            if button.hit(pos):
+                self.press(button.action)
+                return
+
+    def click_popup(self, pos):
+        result = self.popup.click(pos)
+        if result is None:
+            return
+        kind = self.popup_kind
+        self.popup = None
+        if kind == "item":
+            if result == "used":
+                self.acting[self.member] = 30
+                self.after_action()
+        elif kind == "skills":
+            if result != -1:
+                self.choose_skill(result)
+        elif kind == "ally":
+            if result != -1:
+                self.cast(self.target_list[result])
+
+    def press(self, action):
+        if action == "attack":
+            if len(self.battle.alive_enemies()) == 1:
+                self.attack(self.battle.alive_enemies()[0])
+            else:
+                self.state = "target"
+                self.popup_kind = "attack"
+        elif action == "ultimate":
+            self.strike()
+        elif action == "skill":
+            self.open_skills()
+        elif action == "item":
+            if len(self.party.items) == 0:
+                say("どうぐを もっていない。")
+            else:
+                self.remember_hp()
+                self.popup = ItemUse(self.party)
+                self.popup_kind = "item"
+        elif action == "guard":
+            self.remember_hp()
+            self.member.guard()
+            self.after_action()
+        elif action == "run":
+            self.remember_hp()
+            if self.battle.try_escape():
+                self.battle.restore_stats()
+                self.state = "escaped"
+                self.timer = 20
+            else:
+                self.after_action()
+
+    # ---------- 毎フレームの動き ----------
+    def update(self):
+        self.frame = self.frame + 1
+        for effect in self.effects:
+            effect.update()
+        alive_effects = []
+        for effect in self.effects:
+            if effect.timer > 0:
+                alive_effects.append(effect)
+        self.effects = alive_effects
+        for character in list(self.shake.keys()):
+            self.shake[character] = self.shake[character] - 1
+            if self.shake[character] <= 0:
+                del self.shake[character]
+        for character in list(self.lunge.keys()):
+            self.lunge[character] = self.lunge[character] - 1
+            if self.lunge[character] <= 0:
+                del self.lunge[character]
+        for character in list(self.acting.keys()):
+            self.acting[character] = self.acting[character] - 1
+            if self.acting[character] <= 0:
+                del self.acting[character]
+        if self.skill_icon_timer > 0:
+            self.skill_icon_timer = self.skill_icon_timer - 1
+        if self.charm_flash > 0:
+            self.charm_flash = self.charm_flash - 1
+
+        if self.timer > 0:
+            self.timer = self.timer - 1
+            return
+        if self.state == "intro":
+            self.begin_turn()
+        elif self.state == "charm":
+            if self.battle.is_won():
+                self.win()
+            elif self.battle.is_lost():
+                self.battle.restore_stats()
+                say("パーティーは ぜんめつした……")
+                self.state = "lose"
+                self.timer = 40
+            else:
+                self.next_hero()
+        elif self.state == "wait":
+            if self.battle.is_won():
+                self.win()
+            else:
+                self.next_hero()
+        elif self.state == "enemy":
+            self.enemy_step()
+
+    def enemy_step(self):
+        """敵を1体ずつ、少し間をあけて行動させる"""
+        if len(self.enemy_queue) > 0 and not self.battle.is_lost():
+            enemy = self.enemy_queue.pop(0)
+            if enemy.is_alive():
+                self.remember_hp()
+                try:
+                    enemy.act(self.party.alive_members())
+                except Exception as error:
+                    # 闘技場の まもの（生徒の コード）に まちがいがあっても 止まらないように
+                    say(f"{enemy.name}の 行動で エラーが起きた！（{type(error).__name__}: {error}）")
+                self.lunge[enemy] = 20
+                self.show_changes()
+                self.timer = 50
+            return
+        if self.battle.is_lost():
+            self.battle.restore_stats()
+            say("パーティーは ぜんめつした……")
+            self.state = "lose"
+            self.timer = 40
+            return
+        self.battle.turn = self.battle.turn + 1
+        self.hero_index = -1
+        self.begin_turn()
+
+    def begin_turn(self):
+        """ターンのはじめ。お守りぶくろが あれば 発動する（試練4：ポリモーフィズム）"""
+        bag = self.game.charm_bag
+        if bag is None:
+            self.next_hero()
+            return
+        self.remember_hp()
+        try:
+            bag.activate_all(self.party.alive_members(), self.battle.alive_enemies())
+        except Exception as error:
+            say(f"お守りで エラーが起きた！（{type(error).__name__}: {error}）")
+        self.show_changes()
+        self.charm_flash = 40
+        self.state = "charm"
+        self.timer = 40
+
+    # ---------- 描画 ----------
+    def layout_enemies(self):
+        """敵をステージの右がわにならべる"""
+        if self.boss is not None:
+            picture = ui.image(self.boss.image, height=290)
+            rect = picture.get_rect()
+            rect.midbottom = (700, 318)
+            self.enemy_rects = [[self.boss, rect, picture]]
+            return
+        pictures = []
+        total = 0
+        for enemy in self.battle.enemies:
+            picture = ui.image(enemy.image, height=150)
+            pictures.append(picture)
+            total = total + picture.get_width() + 16
+        # 右がわ（x 470〜930）に入りきらなければ小さくする
+        scale = min(1.0, 460 / total)
+        x = 700 - int(total * scale) // 2
+        self.enemy_rects = []
+        for i in range(len(self.battle.enemies)):
+            picture = pictures[i]
+            if scale < 1.0:
+                picture = pygame.transform.smoothscale(picture, (int(picture.get_width() * scale), int(picture.get_height() * scale)))
+            rect = picture.get_rect()
+            feet = 318
+            if i % 2 == 1:
+                feet = 290   # ひとつおきに少し奥に立たせる
+            rect.bottomleft = (x, feet)
+            self.enemy_rects.append([self.battle.enemies[i], rect, picture])
+            x = x + picture.get_width() + int(16 * scale)
+
+    def layout_heroes(self):
+        """仲間をステージの左がわに、ななめにならべる"""
+        members = self.party.members
+        count = len(members)
+        self.hero_rects = []
+        for i in range(count):
+            member = members[i]
+            if count == 1:
+                feet = 300
+            else:
+                feet = 232 + i * 88 // (count - 1)
+            step = 70
+            if count > 1:
+                step = min(70, 200 // (count - 1))
+            x = 110 + i * step
+            pose = "stand"
+            if member in self.acting:
+                pose = "act"
+                x = x + int(math.sin(self.acting[member] / 30 * math.pi) * 70)
+            elif member == self.member and self.state in ["command", "target"]:
+                x = x + 28   # 自分の番の仲間は一歩前へ
+            picture = hero_sprite(member, pose)
+            rect = picture.get_rect()
+            rect.midbottom = (x, feet)
+            self.hero_rects.append([member, rect, picture])
+
+    def draw_shadow(self, screen, rect):
+        """足もとの影"""
+        shadow = pygame.Surface((rect.width, 18), pygame.SRCALPHA)
+        pygame.draw.ellipse(shadow, (0, 0, 0, 110), shadow.get_rect())
+        screen.blit(shadow, (rect.x, rect.bottom - 10))
+
+    def draw_heroes(self, screen):
+        for triple in self.hero_rects:
+            member = triple[0]
+            rect = triple[1]
+            picture = triple[2]
+            if not member.is_alive():
+                # たおれた仲間は横になって灰色
+                lying = pygame.transform.rotate(picture, 90).copy()
+                lying.fill((110, 110, 120, 255), special_flags=pygame.BLEND_RGBA_MULT)
+                screen.blit(lying, (rect.centerx - lying.get_width() // 2, rect.bottom - lying.get_height()))
+                continue
+            self.draw_shadow(screen, rect)
+            x = rect.x
+            if member in self.shake:
+                x = x + int(math.sin(self.shake[member] * 1.8) * 6)
+                picture = picture.copy()
+                picture.fill((255, 130, 130, 255), special_flags=pygame.BLEND_RGBA_MULT)
+            screen.blit(picture, (x, rect.y))
+            if member.guarding:
+                ui.text(screen, "ぼうぎょ", rect.centerx, rect.y - 6, 14, ui.BLUE, center=True)
+            if member == self.member and self.state in ["command", "target"]:
+                y = rect.y - 22 + int(math.sin(self.frame / 8) * 4)
+                ui.text(screen, "▼", rect.centerx, y, 20, ui.YELLOW, center=True)
+            if member == self.skill_icon_member and self.skill_icon_timer > 0:
+                icon = ui.image(self.skill_icon, height=46)
+                screen.blit(icon, (rect.centerx - icon.get_width() // 2, rect.y - 54))
+
+    def draw_charms(self, screen):
+        """持っている お守りの アイコン（発動したときは 光る）"""
+        bag = self.game.charm_bag
+        if bag is None:
+            return
+        import lessons
+        x = 140
+        for charm in lessons.charms_in(bag):
+            if charm.icon is not None and ui.has_image(charm.icon):
+                if self.charm_flash > 0:
+                    pygame.draw.circle(screen, ui.YELLOW, (x + 17, 26), 22 + self.charm_flash // 8)
+                icon = ui.image(charm.icon, height=34)
+                screen.blit(icon, (x, 9))
+                x = x + 42
+
+    def draw(self, screen):
+        mouse = pygame.mouse.get_pos()
+        if self.boss is not None or self.arena:
+            screen.blit(ui.background("bg_lair.png"), (0, 0))
+        else:
+            screen.blit(ui.background("bg_cave.png"), (0, 0))
+            ui.dim(screen, 40 + self.game.dungeon.floor_index * 40)
+        # ステージの床（下のほうを少し暗く）
+        floor = pygame.Surface((ui.WIDTH, 150), pygame.SRCALPHA)
+        for i in range(150):
+            pygame.draw.line(floor, (0, 0, 0, i * 110 // 150), (0, i), (ui.WIDTH, i))
+        screen.blit(floor, (0, 190))
+
+        self.layout_enemies()
+        self.layout_heroes()
+        for triple in self.enemy_rects:
+            enemy = triple[0]
+            rect = triple[1]
+            picture = triple[2]
+            if not enemy.is_alive() and enemy not in self.shake:
+                continue
+            self.draw_shadow(screen, rect)
+            x = rect.x
+            y = rect.y
+            if enemy in self.shake:
+                x = x + int(math.sin(self.shake[enemy] * 1.8) * 8)
+                picture = picture.copy()
+                picture.fill((255, 120, 120, 255), special_flags=pygame.BLEND_RGBA_MULT)
+            if enemy in self.lunge:
+                # 左にいる仲間のほうへ突進する
+                x = x - int(math.sin(self.lunge[enemy] / 20 * math.pi) * 60)
+            if self.boss is None or enemy != self.boss:
+                y = y + int(math.sin((self.frame + rect.x) / 20) * 3)
+            screen.blit(picture, (x, y))
+            if enemy.is_alive():
+                ui.bar(screen, rect.centerx - 45, rect.bottom + 4, 90, 7, enemy.hp, enemy.max_hp, ui.RED)
+                ui.text(screen, enemy.name, rect.centerx, rect.y - 4, 15, center=True)
+            if self.state == "target" and enemy.is_alive() and rect.collidepoint(mouse):
+                pygame.draw.rect(screen, ui.YELLOW, rect.inflate(10, 10), 3, border_radius=8)
+        self.draw_heroes(screen)
+        self.draw_charms(screen)
+
+        # 左下：コマンド
+        ui.panel(screen, (10, 340, 310, 154), 225)
+        if self.state == "command":
+            ui.text(screen, f"▼ {self.member.name}は どうする？", 22, 346, 17, ui.YELLOW)
+            for button in self.buttons:
+                button.draw(screen, mouse)
+        elif self.state == "target":
+            ui.text(screen, "敵を クリックして えらぶ", 22, 380, 18, ui.YELLOW)
+            self.cancel_button.draw(screen, mouse)
+        elif self.state == "enemy":
+            ui.text(screen, "敵の こうげき！", 22, 400, 20, ui.RED)
+        elif self.state == "intro":
+            ui.text(screen, f"ターン {self.battle.turn}", 22, 400, 20)
+        elif self.state == "wait":
+            ui.text(screen, "……", 22, 400, 20)
+        else:
+            ui.text(screen, "クリックで つづける", 22, 420, 18, ui.YELLOW)
+        ui.panel(screen, (10, 8, 120, 34), 200)
+        ui.text(screen, f"ターン {self.battle.turn}", 70, 25, 17, center=True)
+
+        ui.draw_messages(screen, messages.recent(6), (330, 340, 620, 154), 17)
+        draw_party_cards(screen, self.party, self.member)
+        for i in range(len(self.party.members)):
+            member = self.party.members[i]
+            if member in self.shake:
+                rect = card_rects(len(self.party.members))[i]
+                pygame.draw.rect(screen, ui.RED, rect, 4, border_radius=10)
+        for effect in self.effects:
+            effect.draw(screen)
+
+        if self.state in ["win", "lose", "escaped"]:
+            label = {"win": "勝利！", "lose": "全滅……", "escaped": "にげきった"}[self.state]
+            color = {"win": ui.YELLOW, "lose": ui.RED, "escaped": ui.WHITE}[self.state]
+            ui.panel(screen, (330, 150, 300, 90), 235)
+            ui.text(screen, label, 480, 195, 40, color, center=True)
+        if self.popup is not None:
+            self.popup.draw(screen, mouse)
