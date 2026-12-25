@@ -21,6 +21,7 @@ import save_data
 import story
 import ui
 from characters import Mage, Priest
+from effects import FAR, STAGE, Burst, Move, Shot, Slash, Wave
 from messages import say
 from ui import Button, Chooser, make_button
 
@@ -654,7 +655,7 @@ class BattleScene:
         self.battle = battle
         self.party = battle.party
         self.boss = boss                 # ボス戦なら Boss のインスタンス、ふつうは None
-        self.state = "intro"             # intro / command / target / enemy / win / lose / escaped
+        self.state = "intro"             # intro / command / target / move / wait / enemy / win / lose / escaped
         self.timer = 45
         self.hero_index = -1
         self.member = None               # 今コマンドを選んでいる仲間
@@ -667,6 +668,9 @@ class BattleScene:
         self.shake = {}                  # キャラ → ゆれる残りフレーム
         self.lunge = {}                  # 敵 → 前に出る残りフレーム
         self.acting = {}                 # 仲間 → 前に踏み出している残りフレーム
+        self.move = None                 # いま 動いている 仲間の 行動（effects.py の Move）
+        self.lights = []                 # 光の 演出（Slash・Shot・Burst・Wave）
+        self.quake = 0                   # 画面が ゆれる 残りフレーム
         self.skill_icon = None           # 頭の上に出す とくぎのアイコン
         self.skill_icon_member = None
         self.skill_icon_timer = 0
@@ -751,8 +755,14 @@ class BattleScene:
 
     def strike(self):
         """必殺技を 使う"""
+        try:
+            label = str(self.game.ultimate.name)
+        except Exception:
+            label = "必殺技！"
+        self.start_move("ultimate", None, label, self.do_strike)
+
+    def do_strike(self):
         self.remember_hp()
-        self.acting[self.member] = 30
         try:
             self.game.ultimate.strike(self.member, self.battle.alive_enemies())
             self.game.ultimate.gauge = -GAUGE_PER_ACTION   # setter が 0 に おさめる
@@ -810,9 +820,49 @@ class BattleScene:
         self.timer = 30
 
     # ---------- 行動 ----------
+    def start_move(self, kind, target, label, action):
+        """仲間が 動きだす。敵に とどいた ときに action（ダメージの計算）が 呼ばれる（effects.py の Move）"""
+        self.move = Move(self.member, kind, target, label, action)
+        self.state = "move"
+
+    def update_move(self):
+        move = self.move
+        move.frame = move.frame + 1
+        if move.kind == "shot" and move.frame == move.hit - 10:
+            x, y = self.position_of(move.member)
+            self.lights.append(Shot((x + 34, y), self.position_of(move.target), move.color))
+        if move.frame == move.hit:
+            self.show_hit(move)
+            move.action()
+            if self.state == "wait":
+                self.timer = move.rest
+        if move.finished():
+            self.move = None
+
+    def show_hit(self, move):
+        """当たった しゅんかんの 光"""
+        if not move.is_big():
+            x, y = self.position_of(move.target)
+            if move.kind == "run":
+                self.lights.append(Slash(x, y, move.color))
+            else:
+                self.lights.append(Burst(x, y, move.color, 0, 60))
+            return
+        strong = move.kind == "ultimate"
+        x, y = self.position_of(move.member)
+        self.lights.append(Wave(x, 220, move.color, 3 if strong else 2))
+        self.quake = 30 if strong else 18
+        for enemy in self.battle.alive_enemies():
+            x, y = self.position_of(enemy)
+            self.lights.append(Burst(x, y, move.color, 6 + (x - 480) // 50, 120 if strong else 90))
+            if strong:
+                self.lights.append(Burst(x + 40, y + 50, (255, 255, 255), 18, 70))
+
     def attack(self, target):
+        self.start_move("run", target, "", lambda: self.do_attack(target))
+
+    def do_attack(self, target):
         self.remember_hp()
-        self.acting[self.member] = 30
         try:
             self.member.normal_attack(target)
         except Exception as error:
@@ -821,6 +871,18 @@ class BattleScene:
         self.after_action()
 
     def cast(self, target):
+        skill = self.member.skills()[self.skill_number]
+        if skill.target == "enemies":
+            self.start_move("all", None, skill.name, lambda: self.do_cast(target))
+        elif skill.target == "enemy":
+            kind = "shot" if self.member.image in FAR else "run"
+            self.start_move(kind, target, skill.name, lambda: self.do_cast(target))
+        else:
+            self.do_cast(target)
+            if self.state == "wait":
+                self.acting[self.member] = 30
+
+    def do_cast(self, target):
         self.remember_hp()
         skill = self.member.skills()[self.skill_number]
         try:
@@ -831,12 +893,14 @@ class BattleScene:
             say("ギルドで コードを 直してみよう。")
             ok = False
         if ok:
-            self.acting[self.member] = 30
             if skill.icon is not None:
                 self.skill_icon = skill.icon
                 self.skill_icon_member = self.member
                 self.skill_icon_timer = 40
             self.after_action()
+        else:
+            self.state = "command"   # 使えなかったら えらびなおす
+            self.move = None
 
     def choose_skill(self, number):
         self.skill_number = number
@@ -991,6 +1055,15 @@ class BattleScene:
             self.skill_icon_timer = self.skill_icon_timer - 1
         if self.charm_flash > 0:
             self.charm_flash = self.charm_flash - 1
+        if self.quake > 0:
+            self.quake = self.quake - 1
+        for light in self.lights:
+            light.timer = light.timer - 1
+        self.lights = [light for light in self.lights if light.timer > 0]
+        if self.move is not None:
+            self.update_move()
+            if self.state == "move":
+                return
 
         if self.timer > 0:
             self.timer = self.timer - 1
@@ -1110,10 +1183,56 @@ class BattleScene:
                 x = x + int(math.sin(self.acting[member] / 30 * math.pi) * 70)
             elif member == self.member and self.state in ["command", "target"]:
                 x = x + 28   # 自分の番の仲間は一歩前へ
+            if self.move is not None and self.move.member == member:
+                pose = self.move.pose()
+                x, feet = self.move_place(x, feet)
             picture = hero_sprite(member, pose)
             rect = picture.get_rect()
             rect.midbottom = (x, feet)
             self.hero_rects.append([member, rect, picture])
+
+    def move_place(self, x, feet):
+        """動いている 仲間の 足の 場所"""
+        goal_x = 380 if self.move.is_big() else x + 28
+        goal_feet = 300 if self.move.is_big() else feet
+        if self.move.kind == "run":
+            for triple in self.enemy_rects:
+                if triple[0] == self.move.target:
+                    # 敵の すぐ 左。大きな ボスは 絵の はしに すきまが あるので 少し 中へ
+                    goal_x = triple[1].left - 40 + max(0, triple[1].width - 160) // 3
+                    goal_feet = triple[1].bottom + 4
+        near = self.move.nearness()
+        return int(x + (goal_x - x) * near), int(feet + (goal_feet - feet) * near)
+
+    def draw_mover(self, screen, rect, picture):
+        """走っている 仲間。うしろに うすい 残像が つく"""
+        move = self.move
+        lift = move.lift()
+        self.draw_shadow(screen, rect)
+        if move.kind == "run" and 3 < move.frame < move.hit:
+            for i in (2, 1):
+                ghost = ui.remember(("ghost", id(picture), i), lambda: self.make_ghost(picture, 130 // i))
+                screen.blit(ghost, (rect.x - i * 26, rect.y - lift + i * 5))
+        move.draw_charge(screen, rect.centerx, rect.y + rect.height // 2)
+        screen.blit(picture, (rect.x, rect.y - lift))
+        if move.member == self.skill_icon_member and self.skill_icon_timer > 0 and not move.is_big():
+            icon = ui.image(self.skill_icon, height=46)
+            screen.blit(icon, (rect.centerx - icon.get_width() // 2, rect.y - 54))
+
+    def make_ghost(self, picture, alpha):
+        ghost = picture.copy()
+        ghost.set_alpha(alpha)
+        return ghost
+
+    def draw_lights(self, screen):
+        """光は ステージの 中だけに かく"""
+        clip = screen.get_clip()
+        screen.set_clip(STAGE)
+        for light in self.lights:
+            light.draw(screen)
+        if self.move is not None:
+            self.move.draw_label(screen)
+        screen.set_clip(clip)
 
     def draw_shadow(self, screen, rect):
         """足もとの影"""
@@ -1126,6 +1245,8 @@ class BattleScene:
             member = triple[0]
             rect = triple[1]
             picture = triple[2]
+            if self.move is not None and self.move.member == member:
+                continue   # 動いている 仲間は さいごに いちばん 手前へ
             if not member.is_alive():
                 # たおれた仲間は横になって灰色
                 lying = pygame.transform.rotate(picture, 90).copy()
@@ -1148,6 +1269,10 @@ class BattleScene:
                 icon = ui.image(self.skill_icon, height=46)
                 screen.blit(icon, (rect.centerx - icon.get_width() // 2, rect.y - 54))
 
+        for triple in self.hero_rects:
+            if self.move is not None and self.move.member == triple[0]:
+                self.draw_mover(screen, triple[1], triple[2])
+
     def draw_charms(self, screen):
         """持っている お守りの アイコン（発動したときは 光る）"""
         bag = self.game.charm_bag
@@ -1165,15 +1290,21 @@ class BattleScene:
 
     def draw(self, screen):
         mouse = pygame.mouse.get_pos()
+        shift = (0, 0)
+        if self.quake > 0:
+            shift = (int(math.sin(self.quake * 2.1) * self.quake / 3), int(math.cos(self.quake * 1.7) * self.quake / 4))
         if self.arena:
-            screen.blit(ui.background("bg_hall_top.jpg"), (0, 0))
+            screen.blit(ui.background("bg_hall_top.jpg"), shift)
         else:
-            screen.blit(ui.background(self.game.dungeon.current_floor().hall), (0, 0))
+            screen.blit(ui.background(self.game.dungeon.current_floor().hall), shift)
         # ステージの床（下のほうを少し暗く）
         screen.blit(self.floor_shade, (0, 190))
 
         self.layout_enemies()
         self.layout_heroes()
+        if self.move is not None and self.move.darkness() > 0:
+            dark = self.move.darkness()
+            screen.blit(ui.remember(("stage dark", dark), lambda: ui.dim_cover(dark)), (0, 0), STAGE)
         for triple in self.enemy_rects:
             enemy = triple[0]
             rect = triple[1]
@@ -1199,6 +1330,7 @@ class BattleScene:
             if self.state == "target" and enemy.is_alive() and rect.collidepoint(mouse):
                 pygame.draw.rect(screen, ui.YELLOW, rect.inflate(10, 10), 3, border_radius=8)
         self.draw_heroes(screen)
+        self.draw_lights(screen)
         self.draw_charms(screen)
 
         # 左下：コマンド
@@ -1214,7 +1346,7 @@ class BattleScene:
             ui.text(screen, "敵の こうげき！", 22, 400, 20, ui.RED)
         elif self.state == "intro":
             ui.text(screen, f"ターン {self.battle.turn}", 22, 400, 20)
-        elif self.state == "wait":
+        elif self.state in ["move", "wait", "charm"]:
             ui.text(screen, "……", 22, 400, 20)
         else:
             ui.text(screen, "クリックで つづける", 22, 420, 18, ui.YELLOW)
