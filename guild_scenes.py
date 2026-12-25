@@ -18,6 +18,7 @@ import job_lab
 import lessons
 import messages
 import save_data
+import slides
 import ui
 from characters import Character, Hero, Skill, Warrior, Mage, Priest
 from editor import TextEditor, code_font, draw_code_line
@@ -215,10 +216,17 @@ class TrialMapScene:
                     self.note = "前の試練に 合格すると 開放されます"
                     return
                 stage = lessons.STAGES[i]
-                if len(stage.lessons) == 1:
-                    self.game.scene = CodingScene(self.game, stage.lessons[0], self)
-                else:
-                    self.game.scene = LessonSelectScene(self.game, stage, self)
+                if slides.was_seen(stage.number):
+                    self.open_stage(stage)
+                else:   # はじめての 試練は、さきに 説明スライドを 見せる
+                    self.game.scene = slides.SlideScene(self.game, stage, lambda: self.open_stage(stage))
+                return
+
+    def open_stage(self, stage):
+        if len(stage.lessons) == 1:
+            self.game.scene = CodingScene(self.game, stage.lessons[0], self)
+        else:
+            self.game.scene = LessonSelectScene(self.game, stage, self)
 
     def update(self):
         pass
@@ -268,6 +276,16 @@ class TrialMapScene:
         self.back.draw(screen, mouse)
 
 
+def show_slides(game, stage):
+    """説明スライドを もう一度 見て、今の 画面へ もどる"""
+    here = game.scene
+
+    def back():
+        game.scene = here
+
+    game.scene = slides.SlideScene(game, stage, back, "もどる")
+
+
 class LessonSelectScene:
     """試練の中から 1つ えらぶ（職業・転職）"""
 
@@ -276,6 +294,7 @@ class LessonSelectScene:
         self.game = game
         self.stage = stage
         self.back = make_button("もどる", (770, 575, 160, 46), "back")
+        self.slide_button = make_button("説明スライド", (590, 575, 165, 46), "slides")
 
     def card_rect(self, i):
         count = len(self.stage.lessons)
@@ -286,6 +305,9 @@ class LessonSelectScene:
     def click(self, pos):
         if self.back.hit(pos):
             self.game.scene = self.trial_map
+            return
+        if self.slide_button.hit(pos):
+            show_slides(self.game, self.stage)
             return
         for i in range(len(self.stage.lessons)):
             if self.card_rect(i).collidepoint(pos):
@@ -326,6 +348,7 @@ class LessonSelectScene:
             else:
                 ui.text(screen, blanks.amount(lesson, lessons.draft_level(lesson)), rect.centerx, rect.bottom - 34, 15,
                         (150, 200, 255), center=True)
+        self.slide_button.draw(screen, mouse)
         self.back.draw(screen, mouse)
 
 
@@ -464,6 +487,7 @@ class CodingScene:
             make_button("ヒント", (208, 8, 90, 42), "hint"),
             make_button("クラスを見る（F1）", (306, 8, 180, 42), "classes"),
             make_button("リセット", (494, 8, 100, 42), "reset"),
+            make_button("説明スライド", (602, 8, 150, 42), "slides"),
             make_button("もどる", (830, 8, 120, 42), "back"),
         ]
         self.action_button = None
@@ -599,6 +623,11 @@ class CodingScene:
             if blanks.written_alone(self.lesson, lessons.start_level(self.lesson)):
                 choices = ["さいしょから 書きなおす"]
             self.popup = Chooser("今のコードを 消して 書きなおす？", choices, None, None)
+        elif action == "slides":
+            self.save_editor()
+            for stage in lessons.STAGES:
+                if self.lesson in stage.lessons:
+                    show_slides(self.game, stage)
         elif action == "back":
             self.leave(self.back_scene)
 
