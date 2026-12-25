@@ -100,7 +100,7 @@ class GuildScene:
         pass
 
     def draw(self, screen):
-        screen.blit(ui.background("bg_village.png"), (0, 0))
+        screen.blit(ui.background("bg_village.jpg"), (0, 0))
         ui.dim(screen, 120)
         ui.panel(screen, (180, 40, 600, 470), 235)
         ui.text(screen, "冒険者ギルド", 480, 80, 30, ui.YELLOW, center=True)
@@ -169,7 +169,7 @@ class PartyScene:
 
     def draw(self, screen):
         mouse = pygame.mouse.get_pos()
-        screen.blit(ui.background("bg_village.png"), (0, 0))
+        screen.blit(ui.background("bg_village.jpg"), (0, 0))
         ui.dim(screen, 150)
         ui.text(screen, "仲間を えらぶ", 40, 30, 26, ui.YELLOW)
         ui.text(screen, self.note, 920, 40, 16, right=True)
@@ -225,7 +225,7 @@ class TrialMapScene:
 
     def draw(self, screen):
         mouse = pygame.mouse.get_pos()
-        screen.blit(ui.background("bg_village.png"), (0, 0))
+        screen.blit(ui.background("bg_village.jpg"), (0, 0))
         ui.dim(screen, 160)
         ui.text(screen, "コーディングの試練", 30, 24, 28, ui.YELLOW)
         ui.text(screen, "合格すると 次の試練が 開放されます", 300, 34, 15)
@@ -296,7 +296,7 @@ class LessonSelectScene:
 
     def draw(self, screen):
         mouse = pygame.mouse.get_pos()
-        screen.blit(ui.background("bg_village.png"), (0, 0))
+        screen.blit(ui.background("bg_village.jpg"), (0, 0))
         ui.dim(screen, 150)
         ui.text(screen, f"試練{self.stage.number}：{self.stage.title}【{self.stage.theme}】", 30, 24, 26, ui.YELLOW)
         ui.text(screen, self.stage.description, 30, 62, 15)
@@ -739,7 +739,7 @@ class NameScene:
         self.frame = self.frame + 1
 
     def draw(self, screen):
-        screen.blit(ui.background("bg_village.png"), (0, 0))
+        screen.blit(ui.background("bg_village.jpg"), (0, 0))
         ui.dim(screen, 140)
         ui.panel(screen, (230, 40, 500, 500), 240, ui.YELLOW)
         ui.text(screen, "合格！ 新しい仲間が くわわります", 480, 76, 22, ui.YELLOW, center=True)
@@ -830,7 +830,7 @@ class FarewellScene:
 
     def draw(self, screen):
         mouse = pygame.mouse.get_pos()
-        screen.blit(ui.background("bg_village.png"), (0, 0))
+        screen.blit(ui.background("bg_village.jpg"), (0, 0))
         ui.dim(screen, 150)
         ui.text(screen, "仲間と わかれる", 40, 30, 26, ui.YELLOW)
         ui.text(screen, self.note, 920, 40, 16, right=True)

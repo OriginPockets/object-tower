@@ -35,8 +35,8 @@ KUSARI_KATABIRA = Armor("くさりかたびら", "kusari_katabira.png", 220, 13,
 BOSS_HP = 600          # 3人で 戦うときの HP
 BOSS_HP_MEMBER = 400   # 仲間が 1人 ふえるごとに ふえる HP
 BOSS_HP_REWARD = 250   # 試練のごほうび 1つごとに ふえる HP
-BOSS_HP_LEVEL = 80     # レベルが 6 より 1 高いごとに ふえる HP
-BOSS_ATTACK = 32       # こうげき力
+BOSS_HP_LEVEL = 110    # レベルが 6 より 1 高いごとに ふえる HP
+BOSS_ATTACK = 34       # こうげき力
 
 
 # ---------------- 味方 ----------------
@@ -71,9 +71,14 @@ def make_town():
 # ---------------- ダンジョン ----------------
 def make_dungeon():
     floors = [
-        Floor("1階", 8, 40, 15, "つたの からまる 石のかべ。スライムの ぷるぷるした音が きこえる。"),
-        Floor("2階", 10, 45, 15, "階段の封印は 4人で開く。ギルドの試練1で 仲間を作ろう。"),
-        Floor("3階", 12, 50, 15, "かべに 古い文字。まどの外は もう 雲の上。最上階まで あと少しだ。"),
+        Floor("1階", 8, 40, 15, "水晶の広間。スライムが 階段を 守っている。", "bg_tower_lower.jpg"),
+        Floor("2階", 10, 45, 15, "鈴の回廊。封印は 4人で開く。スキルアップの 試練1で 仲間を作ろう。", "bg_tower_lower.jpg"),
+        Floor("3階", 8, 40, 15, "鍵の関所。ゴブリンが 上への道を 守っている。", "bg_tower_middle.jpg"),
+        Floor("4階", 8, 42, 15, "灯茸の庭。ふしぎなキノコが ほのかに 光る。", "bg_tower_middle.jpg"),
+        Floor("5階", 9, 44, 15, "月の回廊。がいこつけんしの 足音が ひびく。", "bg_tower_middle.jpg"),
+        Floor("6階", 9, 46, 15, "炉心の間。ゴーレムが 空への階段を 守る。", "bg_tower_upper.jpg"),
+        Floor("7階", 10, 48, 15, "星蝕の祭壇。魔導師の 魔力が うずまく。", "bg_tower_upper.jpg"),
+        Floor("8階・最上階", 1, 0, 0, "ついに最上階へ。闇の王ゾルガとの 決戦だ。", "bg_lair.jpg"),
     ]
     return Dungeon("オブジェクトの塔", floors)
 
@@ -122,16 +127,29 @@ def make_dark_mage(mark):
 
 
 def make_floor_guardian(floor_index):
-    if floor_index == 0:
-        boss = Boss("水晶冠のスライム", "slime.png", 300, 0, 20, 3, 5, 10, 12)
-        boss.set_skill("水晶たいあたり", 1.2, 20, False)
-        boss.set_lines("ぷるるっ！", "ぷるぷるっ！", "ぷしゅう……")
-    elif floor_index == 1:
-        boss = Boss("塔守のオオコウモリ", "bat.png", 550, 0, 28, 7, 14, 38, 40)
-        boss.set_skill("反響する超音波", 0.6, 30, True)
-        boss.set_lines("四つの足音が そろったか！", "塔よ、鳴りひびけ！", "その連携、見事だ……。")
-    else:
-        raise ValueError("この階には階段を守る中ボスがいません")
+    # 名前、HP、攻撃、防御、速さ、経験値、所持金、特技、倍率、発動率、全体攻撃
+    guardians = [
+        ("水晶冠のスライム", 300, 20, 3, 5, 10, 12, "水晶たいあたり", 1.2, 20, False),
+        ("鈴翼のコウモリ", 550, 28, 7, 14, 38, 40, "反響する超音波", 0.6, 30, True),
+        ("鍵番ゴブリン", 580, 26, 10, 10, 45, 55, "大鍵おろし", 1.5, 35, False),
+        ("灯火茸の長老", 700, 28, 9, 8, 55, 65, "灯胞子の雨", 0.75, 48, True),
+        ("欠け月の骨騎士", 800, 31, 13, 15, 65, 80, "月牙斬り", 1.45, 35, False),
+        ("炉心のゴーレム", 900, 32, 21, 4, 80, 95, "炉割りの震動", 0.76, 38, True),
+        ("蝕星の魔導師", 1050, 34, 14, 16, 100, 115, "星蝕の環", 0.82, 43, True),
+    ]
+    lines = [
+        ("ぷるるっ！", "水晶が くだけた！", "ぽよ……。階段は ゆずるよ。"),
+        ("四つの足音が そろったか！", "塔よ、鳴りひびけ！", "その連携、見事だ……。"),
+        ("この大鍵が 欲しけりゃ 取ってみな！", "本気で 振りおろすぞ！", "ちぇっ。鍵は 開けといてやるよ。"),
+        ("わしの灯りで 少し眠っていかんかね。", "もうひとつの灯が ともった！", "若い芽には 道をあけよう。"),
+        ("この誓いは 折れぬ。", "見届けよ。これが 二の太刀だ。", "見事。上の階へ 進むがよい。"),
+        ("炉心点火。検査開始。", "炉心、第二段階。衝撃に備えよ。", "通行ヲ許可スル。"),
+        ("ここより先は 王の領域だ。", "ひとつの影に ふたつの星を！", "王座に 星明かりが 差している……。"),
+    ]
+    name, hp, attack, defense, speed, exp, gold, skill, rate, chance, hits_all = guardians[floor_index]
+    boss = Boss(name, f"guardian_{floor_index + 1}.png", hp, 0, attack, defense, speed, exp, gold)
+    boss.set_skill(skill, rate, chance, hits_all)
+    boss.set_lines(*lines[floor_index])
     return boss
 
 
@@ -152,29 +170,16 @@ def make_boss(party_size, reward_count, level):
 
 
 def make_enemies(floor_index):
-    """階に合わせて、敵のグループ（リスト）を作る"""
+    """1階はスライムだけ。上の階へ進むたびに 中ボスの元になった敵が加わる。"""
+    makers = [make_slime, make_bat, make_goblin, make_mushroom,
+              make_skeleton, make_golem, make_dark_mage]
     count = random.randint(1, 3)
     marks = ["A", "B", "C"]
     enemies = []
-    kind = random.randint(1, 2)
     for i in range(count):
-        mark = marks[i]
-        if count == 1:
-            mark = ""
-        if floor_index == 0:
-            enemies.append(make_slime(mark))
-        elif floor_index == 1:
-            if kind == 1:
-                enemies.append(make_slime(mark))
-            else:
-                enemies.append(make_bat(mark))
-        else:
-            if kind == 1:
-                enemies.append(make_skeleton(mark))
-            elif i == 0:
-                enemies.append(make_golem(mark))
-            else:
-                enemies.append(make_dark_mage(mark))
+        mark = marks[i] if count > 1 else ""
+        maker = random.choice(makers[:floor_index + 1])
+        enemies.append(maker(mark))
     return enemies
 
 

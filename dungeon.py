@@ -10,12 +10,13 @@ from messages import say
 class Floor:
     """ダンジョンの1つの階"""
 
-    def __init__(self, name, steps, encounter_rate, treasure_rate, description):
+    def __init__(self, name, steps, encounter_rate, treasure_rate, description, background="bg_tower_lower.jpg"):
         self.name = name
         self.steps = steps                    # 階段までの歩数
         self.encounter_rate = encounter_rate  # 敵に出会う確率（％）
         self.treasure_rate = treasure_rate    # 宝箱の確率（％）
         self.description = description
+        self.background = background
 
 
 class Dungeon:

@@ -39,7 +39,7 @@ def main():
     # 文字コードを まちがえないように UTF-8 で 動かす
     env = dict(os.environ, PYTHONUTF8="1")
     command = [sys.executable, "-m", "pygbag", "--build", "--no_opt", "--ume_block", "0", "--can_close", "1",
-               "--width", "960", "--height", "640", "--title", "オブジェクトの塔 〜星の欠片と闇の王〜",
+               "--width", "960", "--height", "640", "--title", "オブジェクトの塔",
                "--template", os.path.join(web, "index.tmpl"), WORK]
     subprocess.run(command, check=True, env=env)
     if os.path.exists(OUT):

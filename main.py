@@ -60,7 +60,7 @@ class Game:
         self.ultimate = None
         self.town = data.make_town()
         self.dungeon = data.make_dungeon()
-        self.scene = StoryScene(self, story.OPENING, "bg_village.png", "town", None)
+        self.scene = StoryScene(self, story.OPENING, "bg_village.jpg", "town", None)
 
     def continue_game(self):
         """つづきから。読めなければ False"""
@@ -132,18 +132,18 @@ class Game:
         elif name == "dungeon":
             self.scene = DungeonScene(self, False)
         elif name == "boss_story":
-            self.scene = StoryScene(self, story.BOSS_ROOM, "bg_top.png", "boss_battle", None)
+            self.scene = StoryScene(self, story.BOSS_ROOM, "bg_lair.jpg", "boss_battle", None)
         elif name == "boss_battle":
             level = max(member.level for member in self.party.members)
             boss = data.make_boss(len(self.party.members), self.reward_count(), level)
             self.start_battle([boss], boss)
         elif name == "ending":
             save_data.write(self)
-            self.scene = StoryScene(self, story.ENDING, "bg_title.png", "title", "star_light.png")
+            self.scene = StoryScene(self, story.ENDING, "bg_title.jpg", "title", "star_light.png")
         elif name == "game_over":
             self.party.gold = self.party.gold // 2
             self.party.full_recover()
-            self.scene = StoryScene(self, story.GAME_OVER, "bg_village.png", "town", None)
+            self.scene = StoryScene(self, story.GAME_OVER, "bg_village.jpg", "town", None)
 
     async def play(self):
         while self.running:
