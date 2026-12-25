@@ -2,7 +2,7 @@
 # editor.py  ゲームの中で使うコードエディタ（先生用）
 #   ・文字入力（日本語入力OK）・字下げの自動入力・色分け・行番号
 #   ・Ctrl+V で貼りつけ、Ctrl+C で今の行をコピー
-#   ・穴うめ：＿1＿ の上で 文字を打つと 穴と 入れかわる。Tab で つぎの穴へ
+#   ・穴埋め：＿1＿ の上で 文字を打つと 穴と 入れ替わる。Tab で 次の穴へ
 # ==============================================
 import os
 import re
@@ -21,7 +21,7 @@ _code_fonts = {}
 
 
 def code_font(size):
-    """等幅（文字のはばが同じ）フォント"""
+    """等幅（文字の幅が同じ）フォント"""
     if size not in _code_fonts:
         path = None
         for candidate in CODE_FONTS:
@@ -92,7 +92,7 @@ class TextEditor:
         self.row = len(self.lines) - 1
         self.col = len(self.lines[self.row])
         self.top = 0               # 一番上に表示している行
-        self.left = 0              # 横に スクロールしている はば（ピクセル）
+        self.left = 0              # 横に スクロールしている 幅（ピクセル）
         self.size = 16
         self.line_height = 21
         self.composing = ""        # 日本語入力の変換中の文字
@@ -114,7 +114,7 @@ class TextEditor:
         self.goto_end()
 
     def goto_end(self):
-        """最初の穴か、最後の「pass」の行など、書きはじめる場所にカーソルを置く"""
+        """最初の穴か、最後の「pass」の行など、書き始める場所にカーソルを置く"""
         holes = self.holes()
         if len(holes) > 0:
             self.go_to_hole(holes[0])
@@ -125,7 +125,7 @@ class TextEditor:
         self.col = len(self.lines[self.row])
         self.keep_visible()
 
-    # ---------- 穴うめ ----------
+    # ---------- 穴埋め ----------
     def holes(self):
         return blanks.find_holes(self.lines)
 
@@ -146,7 +146,7 @@ class TextEditor:
             self.top = min(max(0, len(self.lines) - self.visible_rows()), self.row + 5 - self.visible_rows())
 
     def next_hole(self):
-        """つぎの 穴へ（最後まで行ったら 最初の穴へ）。穴が なければ False"""
+        """次の 穴へ（最後まで行ったら 最初の穴へ）。穴が なければ False"""
         holes = self.holes()
         if len(holes) == 0:
             return False
@@ -280,7 +280,7 @@ class TextEditor:
             elif event.key == pygame.K_DELETE:
                 self.delete()
             elif event.key == pygame.K_TAB:
-                # 何も 書いていない行では 字下げ。それ以外は つぎの 穴へ
+                # 何も 書いていない行では 字下げ。それ以外は 次の 穴へ
                 blank = self.lines[self.row].strip() == ""
                 if blank or not self.next_hole():
                     self.insert(" " * (4 - self.col % 4))

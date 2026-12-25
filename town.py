@@ -28,20 +28,20 @@ class Shop:
         self.goods = goods  # 売っている Item のインスタンスのリスト
 
     def is_equipment(self, item):
-        """武器か防具なら True（買うときに だれが装備するか決める）"""
+        """武器か防具なら True（買うときに 誰が装備するか決める）"""
         return type(item) == Weapon or type(item) == Armor
 
     def sell(self, party, item, member):
         """item を売る。武器・防具なら member が装備する。売れたら True"""
         if party.gold < item.price:
-            say("店主「おかねが たりないようだね。」")
+            say("店主「お金が 足りないようだね。」")
             return False
         party.gold = party.gold - item.price
         if self.is_equipment(item):
             item.equip(member)
         else:
             party.add_item(item)
-            say(f"{item.name}を かった！（もっている数：{party.count_item(item.name)}）")
+            say(f"{item.name}を かった！（持っている数：{party.count_item(item.name)}）")
         return True
 
 
@@ -59,11 +59,11 @@ class Inn:
         """泊まれたら True"""
         total = self.total_price(party)
         if party.gold < total:
-            say("宿屋「おや、おかねが たりないようですね。」")
+            say("宿屋「おや、お金が 足りないようですね。」")
             return False
         party.gold = party.gold - total
         party.full_recover()
-        say("……チュンチュン。朝になった。みんなの HPと MPが ぜんかいふくした！")
+        say("……チュンチュン。朝になった。みんなの HPと MPが 全回復した！")
         return True
 
 

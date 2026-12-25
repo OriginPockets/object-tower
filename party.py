@@ -1,5 +1,5 @@
 # ==============================================
-# party.py  パーティー（仲間・お金・どうぐぶくろ）
+# party.py  パーティー（仲間・お金・道具ぶくろ）
 # ==============================================
 from messages import say
 
@@ -45,14 +45,14 @@ class Party:
         return kinds
 
     def use_item(self, item, target):
-        """item を target に使う。使えたらどうぐぶくろから1つへらす"""
+        """item を target に使う。使えたら道具ぶくろから1つ減らす"""
         if item.use(target):
             self.items.remove(item)
             return True
         return False
 
     def gain_reward(self, exp, gold):
-        say(f"{exp} ポイントの けいけんちと {gold}G を てにいれた！")
+        say(f"{exp} ポイントの 経験値と {gold}G を てにいれた！")
         self.gold = self.gold + gold
         for member in self.alive_members():
             member.gain_exp(exp)

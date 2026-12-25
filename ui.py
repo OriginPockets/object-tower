@@ -92,7 +92,7 @@ def background(name):
     return _images[key]
 
 
-# 一度つくった 文字・折り返し・ウィンドウの絵は とっておいて 使いまわす（毎フレーム 作ると 重いため）
+# 一度作った 文字・折り返し・ウィンドウの絵は とっておいて 使いまわす（毎フレーム 作ると 重いため）
 _made = {}
 
 
@@ -209,12 +209,12 @@ class Button:
 
 
 def make_button(label, rect, action):
-    """いちばんよく使う形のボタン（押せる・アイコンなし）"""
+    """一番よく使う形のボタン（押せる・アイコンなし）"""
     return Button(label, rect, action, True, None)
 
 
 class Chooser:
-    """リストから1つ選ぶポップアップ（どうぐ・とくぎ・だれに使うか など）"""
+    """リストから1つ選ぶポップアップ（道具・特技・誰に使うか など）"""
 
     def __init__(self, title, labels, icons, enabled):
         self.title = title
@@ -231,7 +231,7 @@ class Chooser:
             if enabled is not None:
                 ok = enabled[i]
             self.buttons.append(Button(labels[i], (self.rect.x + 20, top + 60 + i * row, 480, 44), i, ok, icon))
-        self.buttons.append(make_button("もどる", (self.rect.centerx - 80, self.rect.bottom - 56, 160, 42), -1))
+        self.buttons.append(make_button("戻る", (self.rect.centerx - 80, self.rect.bottom - 56, 160, 42), -1))
 
     def draw(self, screen, mouse):
         dim(screen, 120)
@@ -241,7 +241,7 @@ class Chooser:
             button.draw(screen, mouse)
 
     def click(self, pos):
-        """選んだ番号 / もどる=-1 / どこも押していない=None"""
+        """選んだ番号 / 戻る=-1 / どこも押していない=None"""
         for button in self.buttons:
             if button.hit(pos):
                 return button.action

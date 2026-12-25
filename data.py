@@ -15,28 +15,28 @@ from dungeon import Floor, Dungeon
 
 
 # ---------------- アイテム ----------------
-YAKUSOU = Potion("やくそう", "yakusou.png", 8, 30, "HPを30かいふく")
-JOU_YAKUSOU = Potion("じょうやくそう", "jou_yakusou.png", 30, 80, "HPを80かいふく")
-MAHOU_NO_MIZU = Ether("まほうのみず", "mahou_no_mizu.png", 25, 20, "MPを20かいふく")
-FUKKATSU_NO_HANE = Phoenix("ふっかつのはね", "fukkatsu_no_hane.png", 80, 50, "たおれた仲間を生きかえらせる")
+YAKUSOU = Potion("やくそう", "yakusou.png", 8, 30, "HPを30回復")
+JOU_YAKUSOU = Potion("じょうやくそう", "jou_yakusou.png", 30, 80, "HPを80回復")
+MAHOU_NO_MIZU = Ether("まほうのみず", "mahou_no_mizu.png", 25, 20, "MPを20回復")
+FUKKATSU_NO_HANE = Phoenix("ふっかつのはね", "fukkatsu_no_hane.png", 80, 50, "倒れた仲間を生きかえらせる")
 
-KONBOU = Weapon("こんぼう", "konbou.png", 30, 4, "こうげき+4")
-DOU_NO_TSURUGI = Weapon("どうのつるぎ", "dou_no_tsurugi.png", 90, 9, "こうげき+9")
-MAHOU_NO_TSUE = Weapon("まほうのつえ", "mahou_no_tsue.png", 120, 7, "こうげき+7")
-HAGANE_NO_TSURUGI = Weapon("はがねのつるぎ", "hagane_no_tsurugi.png", 260, 16, "こうげき+16")
+KONBOU = Weapon("こんぼう", "konbou.png", 30, 4, "攻撃+4")
+DOU_NO_TSURUGI = Weapon("どうのつるぎ", "dou_no_tsurugi.png", 90, 9, "攻撃+9")
+MAHOU_NO_TSUE = Weapon("まほうのつえ", "mahou_no_tsue.png", 120, 7, "攻撃+7")
+HAGANE_NO_TSURUGI = Weapon("はがねのつるぎ", "hagane_no_tsurugi.png", 260, 16, "攻撃+16")
 
-NUNO_NO_FUKU = Armor("ぬののふく", "nuno_no_fuku.png", 20, 3, "ぼうぎょ+3")
-KAWA_NO_YOROI = Armor("かわのよろい", "kawa_no_yoroi.png", 80, 7, "ぼうぎょ+7")
-SEIJA_NO_ROBE = Armor("せいじゃのローブ", "seija_no_robe.png", 150, 9, "ぼうぎょ+9")
-KUSARI_KATABIRA = Armor("くさりかたびら", "kusari_katabira.png", 220, 13, "ぼうぎょ+13")
+NUNO_NO_FUKU = Armor("ぬののふく", "nuno_no_fuku.png", 20, 3, "防御+3")
+KAWA_NO_YOROI = Armor("かわのよろい", "kawa_no_yoroi.png", 80, 7, "防御+7")
+SEIJA_NO_ROBE = Armor("せいじゃのローブ", "seija_no_robe.png", 150, 9, "防御+9")
+KUSARI_KATABIRA = Armor("くさりかたびら", "kusari_katabira.png", 220, 13, "防御+13")
 
 
-# ---------------- ボスの強さ（ここを かえると 難しさが かわる） ----------------
+# ---------------- ボスの強さ（ここを かえると 難しさが 変わる） ----------------
 BOSS_HP = 600          # 3人で 戦うときの HP
-BOSS_HP_MEMBER = 400   # 仲間が 1人 ふえるごとに ふえる HP
-BOSS_HP_REWARD = 250   # 試練のごほうび 1つごとに ふえる HP
-BOSS_HP_LEVEL = 130    # レベルが 6 より 1 高いごとに ふえる HP
-BOSS_ATTACK = 41       # こうげき力
+BOSS_HP_MEMBER = 400   # 仲間が 1人 増えるごとに 増える HP
+BOSS_HP_REWARD = 250   # 試練のご褒美 1つごとに 増える HP
+BOSS_HP_LEVEL = 130    # レベルが 6 より 1 高いごとに 増える HP
+BOSS_ATTACK = 41       # 攻撃力
 
 
 # ---------------- 味方 ----------------
@@ -54,7 +54,7 @@ def make_party():
 def make_town():
     weapon_shop = Shop("武器屋", "いらっしゃい！ いい武器が そろってるよ！",
                        [KONBOU, DOU_NO_TSURUGI, MAHOU_NO_TSUE, HAGANE_NO_TSURUGI])
-    armor_shop = Shop("防具屋", "身をまもるのは 大事だぜ。",
+    armor_shop = Shop("防具屋", "身を守るのは 大事だぜ。",
                       [NUNO_NO_FUKU, KAWA_NO_YOROI, SEIJA_NO_ROBE, KUSARI_KATABIRA])
     item_shop = Shop("道具屋", "旅のおともに どうぞ。",
                      [YAKUSOU, JOU_YAKUSOU, MAHOU_NO_MIZU, FUKKATSU_NO_HANE])
@@ -65,7 +65,7 @@ def make_town():
         Npc("見張りの兵士", story.SOLDIER_LINES),
         Npc("ねこ", story.CAT_LINES),
     ]
-    return Town("はじまりの村 ルミナ", [weapon_shop, armor_shop, item_shop], inn, npcs)
+    return Town("始まりの村 ルミナ", [weapon_shop, armor_shop, item_shop], inn, npcs)
 
 
 # ---------------- ダンジョン ----------------
@@ -74,8 +74,8 @@ def make_dungeon():
         Floor("1階", 8, 40, 15, "水晶の広間。スライムが 階段を 守っている。", "bg_stairs_lower.jpg", "bg_hall_lower.jpg"),
         Floor("2階", 10, 45, 15, "鈴の回廊。封印は 4人で開く。スキルアップの 試練1で 仲間を作ろう。", "bg_stairs_lower.jpg", "bg_hall_lower.jpg"),
         Floor("3階", 8, 40, 15, "鍵の関所。ゴブリンが 上への道を 守っている。", "bg_stairs_middle.jpg", "bg_hall_middle.jpg"),
-        Floor("4階", 8, 42, 15, "灯茸の庭。ふしぎなキノコが ほのかに 光る。", "bg_stairs_middle.jpg", "bg_hall_middle.jpg"),
-        Floor("5階", 9, 44, 15, "月の回廊。がいこつけんしの 足音が ひびく。", "bg_stairs_middle.jpg", "bg_hall_middle.jpg"),
+        Floor("4階", 8, 42, 15, "灯茸の庭。不思議なキノコが ほのかに 光る。", "bg_stairs_middle.jpg", "bg_hall_middle.jpg"),
+        Floor("5階", 9, 44, 15, "月の回廊。がいこつけんしの 足音が 響く。", "bg_stairs_middle.jpg", "bg_hall_middle.jpg"),
         Floor("6階", 9, 46, 15, "炉心の間。ゴーレムが 空への階段を 守る。", "bg_stairs_upper.jpg", "bg_hall_upper.jpg"),
         Floor("7階", 10, 48, 15, "星蝕の祭壇。魔導師の 魔力が うずまく。", "bg_stairs_upper.jpg", "bg_hall_upper.jpg"),
         Floor("8階・最上階", 1, 0, 0, "ついに最上階へ。闇の王ゾルガとの 決戦だ。", "bg_lair.jpg", "bg_hall_top.jpg"),
@@ -138,7 +138,7 @@ def make_floor_guardian(floor_index):
         ("蝕星の魔導師", 1500, 46, 14, 16, 100, 115, "星蝕の環", 0.82, 43, True),
     ]
     lines = [
-        ("ぷるるっ！", "水晶が くだけた！", "ぽよ……。階段は ゆずるよ。"),
+        ("ぷるるっ！", "水晶が 砕けた！", "ぽよ……。階段は ゆずるよ。"),
         ("四つの足音が そろったか！", "塔よ、鳴りひびけ！", "その連携、見事だ……。"),
         ("この大鍵が 欲しけりゃ 取ってみな！", "本気で 振りおろすぞ！", "ちぇっ。鍵は 開けといてやるよ。"),
         ("わしの灯りで 少し眠っていかんかね。", "もうひとつの灯が ともった！", "若い芽には 道をあけよう。"),
@@ -154,8 +154,8 @@ def make_floor_guardian(floor_index):
 
 
 def make_boss(party_size, reward_count, level):
-    """party_size … 戦う仲間の人数 / reward_count … 試練のごほうびを いくつ 使っているか
-    level … 仲間の いちばん高いレベル。どれも 大きいほど、ボスのHPも ふえる"""
+    """party_size … 戦う仲間の人数 / reward_count … 試練のご褒美を いくつ 使っているか
+    level … 仲間の 一番高いレベル。どれも 大きいほど、ボスのHPも 増える"""
     hp = BOSS_HP + (party_size - 3) * BOSS_HP_MEMBER + reward_count * BOSS_HP_REWARD
     if level > 6:
         hp = hp + (level - 6) * BOSS_HP_LEVEL
@@ -163,7 +163,7 @@ def make_boss(party_size, reward_count, level):
         hp = 300
     boss = Boss("闇の王ゾルガ", "boss.png", hp, 0, BOSS_ATTACK, 16, 12, 300, 500)
     boss.set_skill("やみのほのお", 0.9, 35, True)
-    boss.set_lines("ククク……星の欠片を とりもどしに きたか。おろかな人間どもよ！",
+    boss.set_lines("ククク……星の欠片を 取り戻しに きたか。おろかな人間どもよ！",
                    "おのれ……！ ここからは 本気で ゆくぞ！",
                    "バカな……この わしが……人間ごときに……！")
     return boss
@@ -171,7 +171,7 @@ def make_boss(party_size, reward_count, level):
 
 def make_enemies(floor_index):
     """階に合わせて、敵のグループ（リスト）を作る。
-    その階の敵・1つ下の階の敵・つぎの階の敵の 3種類から えらぶので、上の階へ進むと 入れかわる。"""
+    その階の敵・1つ下の階の敵・次の階の敵の 3種類から 選ぶので、上の階へ進むと 入れ替わる。"""
     makers = [make_slime, make_bat, make_goblin, make_mushroom,
               make_skeleton, make_golem, make_dark_mage]
     count = random.randint(1, 3)

@@ -1,7 +1,7 @@
 # ==============================================
 # effects.py  戦闘の 動きと 光の 演出
 #   Move   … 仲間1人ぶんの 行動の 動き（走っていく・とばす・全体攻撃）
-#   Slash / Shot / Burst / Wave … 光の 絵。1フレームごとに timer が へって、0 で 消える
+#   Slash / Shot / Burst / Wave … 光の 絵。1フレームごとに timer が 減って、0 で 消える
 #   計算（ダメージなど）は しない。scenes.py の BattleScene が 使う。
 # ==============================================
 import math
@@ -24,7 +24,7 @@ COLORS = {
     "knight.png": (255, 240, 170),
     "bard.png": (220, 160, 255),
 }
-# とくぎを 遠くから とばす 仲間（そのほかは 走っていく）
+# 特技を 遠くから とばす 仲間（そのほかは 走っていく）
 FAR = ["mina.png", "sera.png", "archer.png", "bard.png"]
 
 
@@ -33,7 +33,7 @@ def color_of(member):
 
 
 def glow(radius, color):
-    """まるい 光の 絵（まん中ほど 明るい）。足し算で かさねて 使う"""
+    """丸い 光の 絵（まん中ほど 明るい）。足し算で かさねて 使う"""
     radius = max(4, radius // 4 * 4)
 
     def make():
@@ -75,7 +75,7 @@ class Move:
         self.color = color_of(member)
         self.frame = 0
         self.hit = {"run": 18, "shot": 24, "all": 38, "ultimate": 54}[kind]
-        self.rest = {"run": 32, "shot": 32, "all": 42, "ultimate": 54}[kind]   # 当たってから つぎの人まで
+        self.rest = {"run": 32, "shot": 32, "all": 42, "ultimate": 54}[kind]   # 当たってから 次の人まで
 
     def is_big(self):
         return self.kind in ["all", "ultimate"]
@@ -89,7 +89,7 @@ class Move:
         return "act" if self.frame < self.hit + 20 else "stand"
 
     def nearness(self):
-        """0 … もとの場所、1 … 敵の 目の前"""
+        """0 … 元の場所、1 … 敵の 目の前"""
         if self.kind == "run":
             if self.frame <= self.hit:
                 return (self.frame / self.hit) ** 1.6      # だんだん 速く
@@ -115,7 +115,7 @@ class Move:
         return int(min(up, down) * 8) * 20
 
     def draw_charge(self, screen, x, y):
-        """力を ためる 光。まわりから 光の つぶが あつまる"""
+        """力を ためる 光。まわりから 光の つぶが 集まる"""
         if self.kind == "run" or self.frame >= self.hit:
             return
         part = self.frame / self.hit
@@ -188,7 +188,7 @@ class Shot:
 
 
 class Burst:
-    """敵の ところで はじける 光（delay フレーム おくれて はじまる）"""
+    """敵の ところで はじける 光（delay フレーム おくれて 始まる）"""
 
     def __init__(self, x, y, color, delay, size):
         self.x = x
@@ -226,7 +226,7 @@ class Wave:
 
     def draw(self, screen):
         part = 1 - self.timer / 22
-        # はじまりの 白い 光
+        # 始まりの 白い 光
         if self.timer > 16:
             flash = ui.remember(("flash", self.timer), self.make_flash)
             screen.blit(flash, (0, 0), special_flags=pygame.BLEND_RGB_ADD)

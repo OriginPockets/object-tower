@@ -25,7 +25,7 @@ class Dungeon:
         self.name = name
         self.floors = floors   # Floor のインスタンスのリスト
         self.floor_index = 0   # 今いる階（0 が1階目）
-        self.position = 0      # 今の階で何歩すすんだか
+        self.position = 0      # 今の階で何歩進んだか
 
     def current_floor(self):
         return self.floors[self.floor_index]
@@ -43,7 +43,7 @@ class Dungeon:
         self.enter()
 
     def walk(self):
-        """1歩すすむ。"stairs" / "boss" / "battle" / "treasure" / "nothing" を返す"""
+        """1歩進む。"stairs" / "boss" / "battle" / "treasure" / "nothing" を返す"""
         floor = self.current_floor()
         self.position = min(self.position + 1, floor.steps)
         if self.position >= floor.steps:

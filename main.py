@@ -22,6 +22,7 @@ import save_data
 import story
 import ui
 from battle import Battle
+from job_lab import run_in_game, trouble
 from scenes import TitleScene, StoryScene, TownScene, DungeonScene, BattleScene
 from guild_scenes import GuildScene, TrialMapScene
 
@@ -46,7 +47,7 @@ class Game:
         self.town = None
         self.dungeon = None
         self.scene = TitleScene(self)
-        self.saved_scene = None          # さいごに 自動セーブした 画面
+        self.saved_scene = None          # 最後に 自動セーブした 画面
 
     def new_game(self):
         """はじめから"""
@@ -70,7 +71,7 @@ class Game:
         return True
 
     def auto_save(self):
-        """村・ギルド・塔などの 画面に かわったら セーブする（戦闘と 物語の とちゅうは しない）"""
+        """村・ギルド・塔などの 画面に 変わったら セーブする（戦闘と 物語の 途中は しない）"""
         if self.scene is self.saved_scene:
             return
         self.saved_scene = self.scene
@@ -78,7 +79,7 @@ class Game:
             save_data.write(self)
 
     def close(self):
-        """ウィンドウを とじるとき：書きかけのコードと 冒険を 保存する"""
+        """ウィンドウを 閉じるとき：書きかけのコードと 冒険を 保存する"""
         if hasattr(self.scene, "editor"):
             self.scene.save_editor()
         self.saved_scene = None
@@ -89,7 +90,7 @@ class Game:
         self.scene = BattleScene(self, Battle(self.party, enemies, can_escape), boss)
 
     def reward_count(self):
-        """試練のごほうびを いくつ 使っているか（ボスの強さを きめるのに 使う）"""
+        """試練のご褒美を いくつ 使っているか（ボスの強さを きめるのに 使う）"""
         count = 0
         if self.magic_sword is not None and self.magic_sword_holder in self.party.members:
             count = count + 1
@@ -105,11 +106,11 @@ class Game:
     def start_arena(self, arena_class):
         """試練7：生徒が 作った 闘技場で 戦う"""
         try:
-            arena = arena_class()
-            enemies = list(arena.monsters())
-            title = arena.title()
+            arena = run_in_game(arena_class)
+            enemies = list(run_in_game(arena.monsters))
+            title = run_in_game(arena.title)
         except Exception as error:
-            messages.say(f"闘技場で エラーが起きた！（{type(error).__name__}: {error}）")
+            messages.say(f"闘技場で エラーが起きた！（{trouble(error)}）")
             self.go("guild")
             return
         self.party.full_recover()
@@ -118,7 +119,7 @@ class Game:
         self.scene.arena = True
 
     def go(self, name):
-        """name の画面へ切りかえる"""
+        """name の画面へ切り替える"""
         if name == "title":
             self.scene = TitleScene(self)
         elif name == "town":

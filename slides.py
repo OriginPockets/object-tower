@@ -6,11 +6,11 @@
 #
 #   1まいの スライド
 #     title … 見出し / text … 下の 説明（1行ずつの リスト）/ code … 右の コード
-#     actors … 左の 舞台に 出る 絵   : pic(画像, x, 足もとのy, 高さ, 名前, hp)
-#     boxes  … 左の 舞台に 出る 箱   : box(文字, x, y, はば)   / lines … 箱と箱を つなぐ線
-#     steps  … 動き。1つ 終わると つぎへ、さいごまで いくと くりかえす
+#     actors … 左の 舞台に 出る 絵   : pic(画像, x, 足元のy, 高さ, 名前, hp)
+#     boxes  … 左の 舞台に 出る 箱   : box(文字, x, y, 幅)   / lines … 箱と箱を つなぐ線
+#     steps  … 動き。1つ 終わると 次へ、最後まで いくと 繰り返す
 #              step(光らせる コードの行, 動き…, wait=フレーム数)  行は 0 から。[1, 2] のように 何行でも
-#     動き … ("show", 絵) ("run", だれ, あいて) ("pop", 絵, 文字, 色) ("hp", 絵, 増減)
+#     動き … ("show", 絵) ("run", 誰, 相手) ("pop", 絵, 文字, 色) ("hp", 絵, 増減)
 #            ("say", 文字) ("light", 箱) ("name", 絵, 名前) ("glow", 絵) ("ng", 絵)
 #     hp は 今の HP。へっている ところから 始めるときは (今, 最大)
 # ==============================================
@@ -55,7 +55,7 @@ SLIDES[1] = [
     slide("クラスは「設計図」、インスタンスは「実物」",
           ["塔で スライムが 3体 出たとき、ゲームは 1つの 設計図から 3体の 実物を 作っています。",
            "設計図を クラス、そこから 作った 実物を インスタンス（オブジェクト）と いいます。",
-           "同じ 設計図でも、名前や HPは 1体ずつ べつべつに 持てます。"],
+           "同じ 設計図でも、名前や HPは 1体ずつ 別々に 持てます。"],
           '''
 # 設計図は 1つ
 class Monster(Character):
@@ -76,7 +76,7 @@ b.take_damage(10)
                   pic("slime.png", 355, 270, 90, "スライムC", 18, True)],
           boxes=[box("設計図 Monster", 130, 20, 180)]),
     slide("__init__ が、生まれた ときの 値を 入れる",
-          ["実物を 作ると、さいしょに __init__（コンストラクタ）が 自動で 動きます。",
+          ["実物を 作ると、最初に __init__（コンストラクタ）が 自動で 動きます。",
            "かっこに 書いた 値が、self.name や self.hp に 入って、その キャラの ものに なります。",
            "画面に 出ている 名前・絵・HPバーは、この 変数を 見て かいています。"],
           '''
@@ -94,9 +94,9 @@ allen = Warrior("アレン", "allen.png", 60, …)
            step([4, 5], ("hp", 0, 60), wait=110)],
           actors=[pic("allen_idle.png", 220, 262, 170, "", (0, 60), True)]),
     slide("継承：同じことを 何回も 書かない",
-          ["どの 仲間も、HPが あって、けいけんちで レベルが 上がります。職業ごとに 書くと たいへん！",
+          ["どの 仲間も、HPが あって、経験値で レベルが 上がります。職業ごとに 書くと たいへん！",
            "そこで 共通の ことは 親クラスの Hero に 1回だけ 書きます。",
-           "class Thief(Hero): と 書けば、盗賊は それを ぜんぶ 受けつぎます。"],
+           "class Thief(Hero): と 書けば、盗賊は それを 全部 受け継ぎます。"],
           '''
 class Hero(Character):
     def gain_exp(self, amount):
@@ -117,9 +117,9 @@ thief.level_up()
           boxes=[box("Hero（親）", 145, 24), box("Warrior", 20, 120, 120), box("Mage", 160, 120, 120), box("Thief", 300, 120, 120)],
           lines=[(0, 1), (0, 2), (0, 3)]),
     slide("あなたの コードで、仲間が 動く",
-          ["戦闘で とくぎを えらぶと、ゲームは その仲間の use_skill を 呼びます。",
-           "だから、ここに 書いた とおりに MPが へって、文章が 出て、ダメージが 入ります。",
-           "これから 5人の 仲間を 作ります。はじめは 穴うめ、だんだん 自分で 書く ところが ふえます。"],
+          ["戦闘で 特技を 選ぶと、ゲームは その仲間の use_skill を 呼びます。",
+           "だから、ここに 書いた とおりに MPが 減って、文章が 出て、ダメージが 入ります。",
+           "これから 5人の 仲間を 作ります。はじめは 穴埋め、だんだん 自分で 書く ところが 増えます。"],
           '''
 class Thief(Hero):
     def use_skill(self, number, target, …):
@@ -137,26 +137,26 @@ class Thief(Hero):
 
 # ---------- 試練2：オーバーライド ----------
 SLIDES[2] = [
-    slide("こまった！ こうげきが みんな 同じ",
-          ["「こうげき」を 押すと normal_attack が 動きます。これは 親の Character に 1回だけ 書いてあります。",
-           "だから 今は、だれの こうげきも 同じ 1回の ダメージです。",
-           "剣の 達人には、もっと 達人らしい こうげきを させたい！"],
+    slide("困った！ 攻撃が みんな 同じ",
+          ["「攻撃」を 押すと normal_attack が 動きます。これは 親の Character に 1回だけ 書いてあります。",
+           "だから 今は、誰の 攻撃も 同じ 1回の ダメージです。",
+           "剣の 達人には、もっと 達人らしい 攻撃を させたい！"],
           '''
 class Character:
     def normal_attack(self, target):
-        say(f"{self.name}の こうげき！")
+        say(f"{self.name}の 攻撃！")
         self.hit(target, 1.0)
 
 
-# 「こうげき」ボタンを 押したとき
+# 「攻撃」ボタンを 押したとき
 allen.normal_attack(target)
 ''',
-          [step(7), step([1, 2], ("say", "アレンの こうげき！")),
-           step(3, ("say", "アレンの こうげき！"), ("run", 0, 1), ("pop", 1, "12", ui.WHITE), ("hp", 1, -12), wait=100)],
+          [step(7), step([1, 2], ("say", "アレンの 攻撃！")),
+           step(3, ("say", "アレンの 攻撃！"), ("run", 0, 1), ("pop", 1, "12", ui.WHITE), ("hp", 1, -12), wait=100)],
           actors=[pic("allen_idle.png", 90, 280, 130, "アレン（戦士）"), pic("skeleton.png", 340, 280, 135, "がいこつ", 40)]),
-    slide("オーバーライド：同じ 名前で 書きなおす",
+    slide("オーバーライド：同じ 名前で 書き直す",
           ["子クラスに、親と 同じ 名前の メソッドを 書くと、子クラスの ほうが 使われます。",
-           "これを オーバーライドと いいます。ゲームの「こうげき」ボタンの コードは 変えていません。",
+           "これを オーバーライドと いいます。ゲームの「攻撃」ボタンの コードは 変えていません。",
            "呼び方は 同じ normal_attack のまま、動きだけが 変わります。"],
           '''
 class Swordmaster(Warrior):
@@ -173,9 +173,9 @@ allen.normal_attack(target)
            step(3, ("say", "アレンの れんぞくぎり！"), ("run", 0, 1), ("pop", 1, "8", ui.WHITE), ("hp", 1, -8), wait=60),
            step(4, ("say", "アレンの れんぞくぎり！"), ("run", 0, 1), ("pop", 1, "9", ui.WHITE), ("hp", 1, -9), wait=90)],
           actors=[pic("allen_idle.png", 90, 280, 130, "アレン（剣聖）"), pic("skeleton.png", 340, 280, 135, "がいこつ", 40)]),
-    slide("Python は 子から 親へ さがしていく",
-          ["メソッドを 呼ぶと、まず 自分の クラスを さがします。なければ 親、その親と 上へ さがします。",
-           "書きなおした ものは 自分の クラスで 見つかり、書かなかった ものは 親の ものが 使われます。",
+    slide("Python は 子から 親へ 探していく",
+          ["メソッドを 呼ぶと、まず 自分の クラスを 探します。なければ 親、その親と 上へ 探します。",
+           "書き直した ものは 自分の クラスで 見つかり、書かなかった ものは 親の ものが 使われます。",
            "だから、変えたい ところだけ 書けば いいのです。"],
           '''
 # 自分の クラスに ある → それを 使う
@@ -198,10 +198,10 @@ allen.gain_exp(30)
 
 # ---------- 試練3：カプセル化・super ----------
 SLIDES[3] = [
-    slide("こまった！ だれでも 書きかえられる",
-          ["魔法剣は「きたえると 1ずつ 強くなる、レベルは 5まで」という きまりです。",
+    slide("困った！ 誰でも 書き換えられる",
+          ["魔法剣は「鍛えると 1ずつ 強くなる、レベルは 5まで」という 決まりです。",
            "でも、変数が そのまま 見えていると、どこからでも 好きな 数字を 入れられます。",
-           "うっかり まちがえた コードが 1行 あるだけで、ゲームの きまりが こわれます。"],
+           "うっかり 間違えた コードが 1行 あるだけで、ゲームの 決まりが 壊れます。"],
           '''
 class MagicSword(Weapon):
     def __init__(self, …):
@@ -211,12 +211,12 @@ class MagicSword(Weapon):
 # どこかの コードが うっかり…
 sword.level = 999
 ''',
-          [step(2, ("name", 0, "レベル 1")), step([5, 6], ("name", 0, "レベル 999"), ("ng", 0), ("pop", 0, "きまりが こわれた！", RED), wait=130)],
+          [step(2, ("name", 0, "レベル 1")), step([5, 6], ("name", 0, "レベル 999"), ("ng", 0), ("pop", 0, "決まりが 壊れた！", RED), wait=130)],
           actors=[pic("hagane_no_tsurugi.png", 220, 250, 150, "レベル 1")]),
     slide("カプセル化：大事な 変数を しまう",
-          ["変数の 名前を __（アンダーバー2つ）で はじめると、クラスの 外から そのままでは 使えなくなります。",
-           "外からは、用意された メソッドだけを 使います。読むときは level()、きたえるときは forge() です。",
-           "forge() の 中で「5まで」を 守るので、うっかり こわすことが なくなります。"],
+          ["変数の 名前を __（アンダーバー2つ）で 始めると、クラスの 外から そのままでは 使えなくなります。",
+           "外からは、用意された メソッドだけを 使います。読むときは level()、鍛えるときは forge() です。",
+           "forge() の 中で「5まで」を 守るので、うっかり 壊すことが なくなります。"],
           '''
 class MagicSword(Weapon):
     def __init__(self, …):
@@ -225,7 +225,7 @@ class MagicSword(Weapon):
     def level(self):        # 読むための まど口
         return self.__level
 
-    def forge(self):        # きたえる まど口
+    def forge(self):        # 鍛える まど口
         if self.__level >= 5:
             return False
         self.__level = self.__level + 1
@@ -240,9 +240,9 @@ class MagicSword(Weapon):
            step([8, 9], ("say", "forge()"), ("name", 0, "レベル 5"), ("pop", 0, "False（もう 上がらない）", RED), wait=110)],
           actors=[pic("hagane_no_tsurugi.png", 220, 260, 150, "レベル 1")]),
     slide("super()：親の 仕事に、ちょっと 足す",
-          ["親の equip は、こうげき力を 上げる 仕事を しています。オーバーライドすると それが 消えてしまいます。",
+          ["親の equip は、攻撃力を 上げる 仕事を しています。オーバーライドすると それが 消えてしまいます。",
            "super().equip(hero) と 書くと、親の 仕事を 呼べます。そのあとに 自分の 仕事を 足せます。",
-           "合格すると、この 剣が 手に入り、ギルドの「きたえる」が あなたの forge() を 呼びます。"],
+           "合格すると、この 剣が 手に入り、ギルドの「鍛える」が あなたの forge() を 呼びます。"],
           '''
 class MagicSword(Weapon):
     def equip(self, hero):
@@ -252,9 +252,9 @@ class MagicSword(Weapon):
 
 class Weapon(Item):
     def equip(self, hero):
-        hero.attack = …     # こうげき力が 上がる
+        hero.attack = …     # 攻撃力が 上がる
 ''',
-          [step([1], ("light", 1)), step([2, 6, 7, 8], ("light", 0), ("light", 1), ("pop", 0, "こうげき力 アップ", GREEN), wait=100),
+          [step([1], ("light", 1)), step([2, 6, 7, 8], ("light", 0), ("light", 1), ("pop", 0, "攻撃力 アップ", GREEN), wait=100),
            step(3, ("light", 1), ("glow", 0), ("say", "ほしの力が やどる！"), wait=110)],
           actors=[pic("allen_idle.png", 130, 290, 150), pic("hagane_no_tsurugi.png", 320, 285, 105, "魔法剣")],
           boxes=[box("Weapon（親）", 20, 66, 180), box("MagicSword", 240, 66, 180)], lines=[(0, 1)]),
@@ -262,10 +262,10 @@ class Weapon(Item):
 
 # ---------- 試練4：ポリモーフィズム ----------
 SLIDES[4] = [
-    slide("こまった！ お守りが ふえるたびに 書きなおし",
-          ["お守りの 種類を 1つずつ しらべて 動かすと、if が どんどん 長くなります。",
-           "新しい お守りを 作るたびに、戦闘の コードまで 書きなおさないと いけません。",
-           "書きわすれると、せっかくの お守りが 動きません。"],
+    slide("困った！ お守りが 増えるたびに 書き直し",
+          ["お守りの 種類を 1つずつ 調べて 動かすと、if が どんどん 長くなります。",
+           "新しい お守りを 作るたびに、戦闘の コードまで 書き直さないと いけません。",
+           "書き忘れると、せっかくの お守りが 動きません。"],
           '''
 for charm in charms:
     if charm.kind == "heal":
@@ -274,7 +274,7 @@ for charm in charms:
         ally.recover_mp(3)
     elif charm.kind == "thunder":
         enemy.take_damage(15)
-    elif …     # ふえるたびに 書きたす
+    elif …     # 増えるたびに 書きたす
 ''',
           [step([1, 2], ("glow", 0)), step([3, 4], ("glow", 1)), step([5, 6], ("glow", 2)),
            step(7, ("show", 3), ("ng", 3), ("pop", 3, "これも？", RED), wait=110)],
@@ -282,8 +282,8 @@ for charm in charms:
                   pic("star.png", 360, 160, 74, "いかずち"), pic("skill_knight_guard.png", 220, 300, 64, "新しい お守り", None, True)]),
     slide("ポリモーフィズム：呼び方は 1つ、動きは それぞれ",
           ["どの お守りも Charm を 継承して、同じ 名前の effect を オーバーライドして おきます。",
-           "すると、呼ぶ ほうは charm.effect(…) だけで いい！ 種類を しらべる 必要が ありません。",
-           "同じ 呼び方でも、オブジェクトごとに ちがう 動きを する。これが ポリモーフィズムです。"],
+           "すると、呼ぶ ほうは charm.effect(…) だけで いい！ 種類を 調べる 必要が ありません。",
+           "同じ 呼び方でも、オブジェクトごとに 違う 動きを する。これが ポリモーフィズムです。"],
           '''
 for charm in self.charms:
     charm.effect(allies, enemies)
@@ -305,12 +305,12 @@ class ThunderCharm(Charm):
            step([0, 1, 11, 12, 13], ("glow", 2), ("pop", 4, "15", ui.WHITE), ("hp", 4, -15), wait=100)],
           actors=[pic("skill_bard_heart.png", 90, 110, 56), pic("skill_bard_song.png", 220, 110, 56), pic("star.png", 350, 110, 60),
                   pic("sera_idle.png", 100, 290, 125, "", (30, 46)), pic("bat.png", 330, 285, 110, "", 40)]),
-    slide("じつは、戦闘も この しくみで 動いている",
-          ["「とくぎ」を 押すと、ゲームは だれの 番でも 同じ use_skill(…) を 呼ぶだけです。",
+    slide("じつは、戦闘も この 仕組みで 動いている",
+          ["「特技」を 押すと、ゲームは 誰の 番でも 同じ use_skill(…) を 呼ぶだけです。",
            "それでも、アレンは 剣、ミナは 魔法と、その人の クラスに 書かれた 動きを します。",
-           "合格すると、毎ターンの はじめに あなたの お守りが 光って 発動します。"],
+           "合格すると、毎ターンの 始めに あなたの お守りが 光って 発動します。"],
           '''
-# 「とくぎ」を 押したとき（だれでも 同じ）
+# 「特技」を 押したとき（誰でも 同じ）
 member.use_skill(number, target, enemies, allies)
 
 
@@ -329,24 +329,24 @@ class Mage(Hero):
 
 # ---------- 試練5：抽象クラス ----------
 SLIDES[5] = [
-    slide("こまった！ 書きわすれに 気づけない",
-          ["試練4の お守りは、effect を 書きわすれても エラーに なりません。",
+    slide("困った！ 書き忘れに 気づけない",
+          ["試練4の お守りは、effect を 書き忘れても エラーに なりません。",
            "親の effect が 動いて、光るだけ。戦闘に 出てから「あれ、きかない？」と なります。",
-           "まちがいは、使う 前に 気づきたい！"],
+           "間違いは、使う 前に 気づきたい！"],
           '''
 class IceCharm(Charm):
-    pass        # effect を 書きわすれた！
+    pass        # effect を 書き忘れた！
 
 
 charm = IceCharm("こおりのお守り", …)
 charm.effect(allies, enemies)
 ''',
-          [step([0, 1]), step(4, ("show", 0)), step(5, ("ng", 0), ("say", "お守りは しずかに 光っている。"), ("pop", 1, "？", ui.GRAY), wait=130)],
+          [step([0, 1]), step(4, ("show", 0)), step(5, ("ng", 0), ("say", "お守りは 静かに 光っている。"), ("pop", 1, "？", ui.GRAY), wait=130)],
           actors=[pic("star.png", 120, 230, 90, "こおりのお守り", None, True), pic("goblin.png", 330, 280, 130, "ゴブリン", 40)]),
-    slide("抽象クラス：「かならず 書く」の 約束",
-          ["@abstractmethod を つけると、「子クラスは これを かならず 書く」という 約束に なります。",
+    slide("抽象クラス：「必ず 書く」の 約束",
+          ["@abstractmethod を つけると、「子クラスは これを 必ず 書く」という 約束に なります。",
            "約束を 守らない クラスは、オブジェクトを 作る ところで すぐ エラーに なります。",
-           "戦闘の 前に まちがいが 見つかる ので、安心して お守りを ふやせます。"],
+           "戦闘の 前に 間違いが 見つかる ので、安心して お守りを 増やせます。"],
           '''
 class AbstractCharm(ABC):
     @abstractmethod
@@ -355,7 +355,7 @@ class AbstractCharm(ABC):
 
 
 class IceCharm(AbstractCharm):
-    pass        # effect を 書きわすれた！
+    pass        # effect を 書き忘れた！
 
 charm = IceCharm("こおりのお守り", …)
 # → TypeError：effect が ありません
@@ -365,9 +365,9 @@ charm = IceCharm("こおりのお守り", …)
           actors=[pic("star.png", 330, 290, 90, "", None, True)],
           boxes=[box("AbstractCharm：effect を 書くこと！", 40, 50, 360), box("IceCharm", 130, 130, 180)], lines=[(0, 1)]),
     slide("流れは 親が 決めて、中身は 子が 書く",
-          ["親の activate は「ことばを 出す → 効果を 出す」という 流れだけを 決めます。",
-           "ことば（message）と 効果（effect）の 中身は、お守りごとに 子クラスが 書きます。",
-           "合格すると、お守りが 進化して、1つずつ ちがう ことばで 発動します。"],
+          ["親の activate は「言葉を 出す → 効果を 出す」という 流れだけを 決めます。",
+           "言葉（message）と 効果（effect）の 中身は、お守りごとに 子クラスが 書きます。",
+           "合格すると、お守りが 進化して、1つずつ 違う 言葉で 発動します。"],
           '''
 class AbstractCharm(ABC):
     def activate(self, allies, enemies):
@@ -388,10 +388,10 @@ class HealCharm(AbstractCharm):
 
 # ---------- 試練6：デコレーター ----------
 SLIDES[6] = [
-    slide("こまった！ 全部の 技に 演出を つけたい",
+    slide("困った！ 全部の 技に 演出を つけたい",
           ["必殺技の 前に「必殺技！」と 出したい。技ごとに 書きたすと、同じ 行が 何回も 出てきます。",
            "演出を 変えたく なったら、全部の 技を 直さないと いけません。",
-           "技の 中身を さわらずに、外から 演出だけ つけられたら いいのに！"],
+           "技の 中身を 触らずに、外から 演出だけ つけられたら いいのに！"],
           '''
 def strike(self, user, enemies):
     say(f"{user.name}の 必殺技！")   # 演出
@@ -406,9 +406,9 @@ def heal(self, user, allies):
            step(6, ("ng", 0), ("pop", 0, "また 同じ 行…", RED), wait=110)],
           actors=[pic("allen_idle.png", 90, 285, 130), pic("golem.png", 335, 290, 145, "", 80)]),
     slide("デコレーター：外から 働きを つけ足す",
-          ["announce は、もとの 関数 func を うけとって、「演出 ＋ func」の 新しい 関数 wrapper を 返します。",
+          ["announce は、元の 関数 func を うけとって、「演出 ＋ func」の 新しい 関数 wrapper を 返します。",
            "技の 上に @announce と 書くだけで、技が wrapper で つつまれます。",
-           "技の 中身は そのまま。べつの 技にも @announce の 1行で 同じ 演出が つきます。"],
+           "技の 中身は そのまま。別の 技にも @announce の 1行で 同じ 演出が つきます。"],
           '''
 def announce(func):
     def wrapper(self, user, enemies):
@@ -425,9 +425,9 @@ def strike(self, user, enemies):
           [step(7, ("light", 0)), step([1, 2], ("light", 0), ("say", "アレンの 必殺技！"), wait=80),
            step([3, 8, 9, 10], ("light", 1), ("run", 0, 1), ("pop", 1, "36", ui.YELLOW), ("hp", 1, -30), wait=110)],
           actors=[pic("allen_idle.png", 90, 290, 115), pic("golem.png", 335, 295, 130, "", 80)],
-          boxes=[box("wrapper：演出 を 出してから…", 60, 46, 320), box("もとの strike", 140, 92, 160)]),
+          boxes=[box("wrapper：演出 を 出してから…", 60, 46, 320), box("元の strike", 140, 92, 160)]),
     slide("@property：変数のように 使える メソッド",
-          ["行動するたびに、ゲームは ゲージを ふやします。そのとき 動くのが あなたの @gauge.setter です。",
+          ["行動するたびに、ゲームは ゲージを 増やします。そのとき 動くのが あなたの @gauge.setter です。",
            "0 から 100 に おさめるので、500 を 入れても 100で 止まります。試練3の カプセル化と 同じです。",
            "ready が True に なると、戦闘の「必殺技」ボタンが 押せるように なります。"],
           '''
@@ -454,10 +454,10 @@ def ready(self):
 
 # ---------- 試練7：総まとめ ----------
 SLIDES[7] = [
-    slide("総まとめ：いままでの ぜんぶで、まものを 作る",
-          ["ArenaMonster は「いかりが たまると 必殺技を 出す」まものの 設計図です。",
-           "いかりを しまう カプセル化、行動を 変える オーバーライド、必殺技を 約束する 抽象クラス。",
-           "いままでの 6つの 試練で 書いたことを、1つずつ 思い出しながら 組み立てましょう。"],
+    slide("総まとめ：今までの 全部で、魔物を 作る",
+          ["ArenaMonster は「怒りが たまると 必殺技を 出す」魔物の 設計図です。",
+           "怒りを しまう カプセル化、行動を 変える オーバーライド、必殺技を 約束する 抽象クラス。",
+           "今までの 6つの 試練で 書いたことを、1つずつ 思い出しながら 組み立てましょう。"],
           '''
 class ArenaMonster(Monster, ABC):  # 継承・抽象クラス
     def __init__(self, …):
@@ -465,23 +465,23 @@ class ArenaMonster(Monster, ABC):  # 継承・抽象クラス
         self.__rage = 0             # カプセル化
 
     def act(self, members):         # オーバーライド
-        # いかりが たまったら … 必殺技
+        # 怒りが たまったら … 必殺技
         # そうでなければ … 親と 同じ 行動
 ''',
-          [step([3], ("name", 1, "いかり 0")), step([5, 7], ("run", 1, 0), ("pop", 0, "8", ui.WHITE), ("hp", 0, -8), ("name", 1, "いかり 0"), wait=80),
-           step([3], ("name", 1, "いかり 60"), ("ng", 1), ("pop", 1, "ダメージを うけた！", RED), wait=80),
-           step([5, 6], ("name", 1, "いかり 60"), ("glow", 1), ("say", "いかりが ばくはつ！"), ("pop", 0, "25", RED), ("hp", 0, -25), wait=110)],
-          actors=[pic("allen_idle.png", 90, 285, 125, "", 60), pic("golem.png", 335, 290, 150, "いかり 0")]),
-    slide("コンポジション：闘技場は、まものを「持つ」",
-          ["Arena は まものでは ありません。まものたちを 中に 持って います。これを コンポジションと いいます。",
-           "「〜は 〜の なかま」なら 継承、「〜は 〜を 持つ」なら コンポジションです。",
-           "こんどは 穴うめは ありません。ぜんぶ 自分で 書いて、作った 闘技場で 戦いましょう！"],
+          [step([3], ("name", 1, "怒り 0")), step([5, 7], ("run", 1, 0), ("pop", 0, "8", ui.WHITE), ("hp", 0, -8), ("name", 1, "怒り 0"), wait=80),
+           step([3], ("name", 1, "怒り 60"), ("ng", 1), ("pop", 1, "ダメージを うけた！", RED), wait=80),
+           step([5, 6], ("name", 1, "怒り 60"), ("glow", 1), ("say", "怒りが 爆発！"), ("pop", 0, "25", RED), ("hp", 0, -25), wait=110)],
+          actors=[pic("allen_idle.png", 90, 285, 125, "", 60), pic("golem.png", 335, 290, 150, "怒り 0")]),
+    slide("コンポジション：闘技場は、魔物を「持つ」",
+          ["Arena は 魔物では ありません。魔物たちを 中に 持って います。これを コンポジションと いいます。",
+           "「〜は 〜の 仲間」なら 継承、「〜は 〜を 持つ」なら コンポジションです。",
+           "こんどは 穴うめは ありません。全部 自分で 書いて、作った 闘技場で 戦いましょう！"],
           '''
 class Arena:
     def __init__(self):
         self.__monsters = [
-            1ぴき目の まもの,
-            2ひき目の まもの,
+            1ぴき目の 魔物,
+            2ひき目の 魔物,
         ]
 
     def monsters(self):
@@ -513,9 +513,9 @@ def mark_seen(number):
 # 画面
 # ----------------------------------------------
 class SlideScene:
-    """after … 見おわったら 呼ぶ 関数（つぎの 画面へ 行く）"""
+    """after … 見終わったら 呼ぶ 関数（次の 画面へ 行く）"""
 
-    def __init__(self, game, stage, after, last_label="試練へ すすむ"):
+    def __init__(self, game, stage, after, last_label="試練へ 進む"):
         self.game = game
         self.stage = stage
         self.after = after
@@ -533,10 +533,10 @@ class SlideScene:
         self.buttons = [make_button("とばす", (20, 576, 110, 46), "end")]
         if page > 0:
             self.buttons.append(make_button("まえへ", (550, 576, 150, 46), "back"))
-        self.buttons.append(make_button(self.last_label if last else "つぎへ ▶", (720, 576, 220, 46), "end" if last else "next"))
+        self.buttons.append(make_button(self.last_label if last else "次へ ▶", (720, 576, 220, 46), "end" if last else "next"))
 
     def restart(self):
-        """舞台を はじめの ようすに もどす"""
+        """舞台を はじめの ようすに 戻す"""
         self.names = [actor["name"] for actor in self.slides[self.page]["actors"]]
         self.hidden = [actor["hidden"] for actor in self.slides[self.page]["actors"]]
         self.hps = [actor["hp"][0] if isinstance(actor["hp"], tuple) else actor["hp"] for actor in self.slides[self.page]["actors"]]
@@ -573,7 +573,7 @@ class SlideScene:
     def handle_event(self, event):
         if event.type != pygame.KEYDOWN:
             return
-        # さいごの ページは クリックだけ（押しっぱなしの キーが 試練の コードに 入らないように）
+        # 最後の ページは クリックだけ（押しっぱなしの キーが 試練の コードに 入らないように）
         if event.key in [pygame.K_RIGHT, pygame.K_RETURN, pygame.K_SPACE] and self.buttons[-1].action == "next":
             self.press("next")
         elif event.key == pygame.K_LEFT and self.page > 0:
@@ -595,7 +595,7 @@ class SlideScene:
                 self.begin_step()
 
     def hit_frame(self):
-        """数字が 出る フレーム（走るときは とどいた とき）"""
+        """数字が 出る フレーム（走るときは 届いた とき）"""
         for move in self.now()["moves"]:
             if move[0] == "run":
                 return 18

@@ -1,8 +1,8 @@
 # ==============================================
 # save_data.py  冒険の セーブと ロード（先生用）
 #
-#   my_jobs/save.json に、仲間・お金・どうぐ・塔の階・ごほうびを 保存する。
-#   生徒が作ったクラスは「合格したときのコード」を いっしょに 保存して、
+#   my_jobs/save.json に、仲間・お金・道具・塔の階・ご褒美を 保存する。
+#   生徒が作ったクラスは「合格したときのコード」を 一緒に 保存して、
 #   ロードのときに もう一度 チェックしてから 使う。
 #
 # ※ この中身は授業の範囲をこえています。読まなくてOKです。
@@ -37,8 +37,29 @@ def keep_copy(name):
         shutil.copyfile(save_path(), os.path.join(job_lab.DRAFT_DIR, name))
 
 
+def has_progress():
+    """前に 誰かが 合格した 試練が あれば True"""
+    return len(lessons.load_progress()["passed"]) > 0
+
+
+def start_as_new_person():
+    """別の人が 始めるとき：合格の記録・コード・セーブを old_ という名前に かえて しまう
+    （間違えても、名前から old_ を 取れば 元に 戻せる。残るのは 1つ前の 人だけ）"""
+    names = ["save.json", "progress.json"]
+    for stage in lessons.STAGES:
+        for lesson in stage.lessons:
+            names.append(lesson.key + ".py")
+    for name in names:
+        path = os.path.join(job_lab.DRAFT_DIR, name)
+        old = os.path.join(job_lab.DRAFT_DIR, "old_" + name)
+        if os.path.exists(path):
+            os.replace(path, old)
+        elif os.path.exists(old):
+            os.remove(old)   # もっと前の 人の ものと まざらないように
+
+
 def remember_source(job_class, key, source):
-    """合格したクラスに、どの試練の どんなコードで できたかを おぼえさせる"""
+    """合格したクラスに、どの試練の どんなコードで できたかを 覚えさせる"""
     if job_class is not None:
         job_class.saved_key = key
         job_class.saved_source = source
@@ -87,7 +108,7 @@ def write(game):
     }
     try:
         os.makedirs(job_lab.DRAFT_DIR, exist_ok=True)
-        # とちゅうで 電源が切れても 前のセーブが こわれないように、別の名前で 書いてから 入れかえる
+        # 途中で 電源が切れても 前のセーブが 壊れないように、別の名前で 書いてから 入れ替える
         with open(save_path() + ".tmp", "w", encoding="utf-8") as f:
             json.dump(record, f, ensure_ascii=False, indent=1)
         os.replace(save_path() + ".tmp", save_path())
@@ -107,7 +128,7 @@ def find_lesson(key):
 
 
 def load_class(record):
-    """保存した クラスを もどす。生徒のコードが 今のチェックに 合格しなければ None"""
+    """保存した クラスを 戻す。生徒のコードが 今のチェックに 合格しなければ None"""
     if record["key"] is None:
         return BASE_CLASSES.get(record["name"])
     lesson = find_lesson(record["key"])
@@ -126,11 +147,11 @@ def load_member(record, notes):
     cls = load_class(record["class"])
     if cls is None:
         lesson = find_lesson(record["class"]["key"])
-        cls = getattr(lesson, "parent", None)   # 転職なら もとの職業に もどす
+        cls = getattr(lesson, "parent", None)   # 転職なら 元の職業に 戻す
         if cls is None:
-            notes.append(f"{v['name']}の コードが 今のチェックに 合格しないため、仲間から 外れました。試練1で 作りなおせます。")
+            notes.append(f"{v['name']}の コードが 今のチェックに 合格しないため、仲間から 外れました。試練1で 作り直せます。")
             return None
-        notes.append(f"{v['name']}の 転職のコードが 今のチェックに 合格しないため、もとの職業に もどりました。")
+        notes.append(f"{v['name']}の 転職のコードが 今のチェックに 合格しないため、元の職業に 戻りました。")
     member = cls(v["name"], v["image"], v["max_hp"], v["max_mp"], v["attack"], v["defense"], v["speed"], v["exp"], v["gold"])
     vars(member).update(v)
     member.guarding = False
@@ -138,19 +159,19 @@ def load_member(record, notes):
 
 
 def load_reward(record, label, notes):
-    """お守りぶくろ・必殺技を 作りなおす"""
+    """お守りぶくろ・必殺技を 作り直す"""
     if record is None:
         return None
     cls = load_class(record["class"])
     if cls is None:
-        notes.append(f"{label}の コードが 今のチェックに 合格しないため、使えません。試練で 受けとりなおせます。")
+        notes.append(f"{label}の コードが 今のチェックに 合格しないため、使えません。試練で 受けとり直せます。")
         return None
     return cls()
 
 
 def read(game):
-    """セーブから つづきを はじめる。読めなければ False（ゲームは 変えない）"""
-    notes = []   # つづきから はじめたあとに 出す お知らせ
+    """セーブから 続きを 始める。読めなければ False（ゲームは 変えない）"""
+    notes = []   # つづきから 始めたあとに 出す お知らせ
     try:
         with open(save_path(), encoding="utf-8") as f:
             record = json.load(f)
@@ -174,7 +195,7 @@ def read(game):
                 holder = members[record["sword_holder"]]
             sword_class = load_class(record["sword"]["class"])
             if sword_class is None:
-                notes.append("魔法剣の コードが 今のチェックに 合格しないため、きたえられません。試練3で 受けとりなおせます。")
+                notes.append("魔法剣の コードが 今のチェックに 合格しないため、鍛えられません。試練3で 受けとり直せます。")
             else:
                 sword = sword_class.__new__(sword_class)
                 vars(sword).update(record["sword"]["values"])
@@ -194,9 +215,9 @@ def read(game):
     game.charm_bag_key = record["charm_bag_key"] if charm_bag is not None else ""
     game.ultimate = ultimate
     messages.clear()   # コードを チェックしたときに 出た メッセージを 消す
-    say("つづきから はじめた。")
+    say("つづきから 始めた。")
     if len(notes) > 0:
-        keep_copy("save_old.json")   # 外れた仲間などが 入っている もとのセーブを 残す
+        keep_copy("save_old.json")   # 外れた仲間などが 入っている 元のセーブを 残す
         for note in notes:
             say(note)
     return True

@@ -2,12 +2,12 @@
 # guild_scenes.py  冒険者ギルドの画面
 #
 #   GuildScene     … ギルドの入口
-#   PartyScene     … 仲間を えらぶ（パーティー編成）
+#   PartyScene     … 仲間を 選ぶ（パーティー編成）
 #   TrialMapScene  … コーディングの試練（7段階）の 一覧
-#   LessonSelectScene … 試練の中から 1つ えらぶ（職業・転職）
+#   LessonSelectScene … 試練の中から 1つ 選ぶ（職業・転職）
 #   CodingScene    … クラスを書いて チェックする
 #   NameScene      … 合格したら 名前を決めて 仲間にする
-#   FarewellScene  … ギルドで作った仲間と わかれる
+#   FarewellScene  … ギルドで作った仲間と 別れる
 # ==============================================
 import os
 
@@ -52,14 +52,26 @@ class GuildScene:
     def __init__(self, game):
         self.game = game
         self.note = ""
+        self.make_buttons()
+
+    def sword_is_off(self):
+        """魔法剣を 誰も 装備していなければ True"""
+        sword = self.game.magic_sword
+        holder = self.game.magic_sword_holder
+        return holder not in self.game.roster or holder.weapon_name != sword.name
+
+    def make_buttons(self):
         pairs = [
-            ("仲間を えらぶ（パーティー編成）", "party"),
+            ("仲間を 選ぶ（パーティー編成）", "party"),
             ("コーディングの試練（新しい仲間 など）", "make"),
-            ("仲間と わかれる", "farewell"),
+            ("仲間と 別れる", "farewell"),
         ]
-        if game.magic_sword is not None:
-            pairs.append((f"魔法剣を きたえる（{FORGE_PRICE}G）", "forge"))
-        pairs.append(("村へ もどる", "town"))
+        if self.game.magic_sword is not None:
+            if self.sword_is_off():
+                pairs.append(("魔法剣を 装備し直す", "wear"))
+            else:
+                pairs.append((f"魔法剣を 鍛える（{FORGE_PRICE}G）", "forge"))
+        pairs.append(("村へ 戻る", "town"))
         step = 200 // len(pairs)
         self.buttons = []
         for i in range(len(pairs)):
@@ -76,26 +88,40 @@ class GuildScene:
                     self.game.scene = FarewellScene(self.game)
                 elif button.action == "forge":
                     self.forge()
+                elif button.action == "wear":
+                    self.wear_sword()
+                    self.make_buttons()
                 else:
                     self.game.go("town")
 
+    def wear_sword(self):
+        """店で 買った 武器と 入れ替えた 魔法剣を、元の 持ち主（いなければ 先頭の 仲間）が つけ直す"""
+        holder = self.game.magic_sword_holder
+        if holder not in self.game.roster:
+            holder = self.game.party.members[0]
+        try:
+            job_lab.run_in_game(self.game.magic_sword.equip, holder)
+            self.game.magic_sword_holder = holder
+        except Exception as error:
+            say(f"魔法剣で エラーが起きた！（{job_lab.trouble(error)}）")
+
     def forge(self):
-        """魔法剣を きたえる（ゲームは forge・level・equip しか 使わない ＝ カプセル化）"""
+        """魔法剣を 鍛える（ゲームは forge・level・equip しか 使わない ＝ カプセル化）"""
         sword = self.game.magic_sword
         if self.game.party.gold < FORGE_PRICE:
-            say("お金が たりない！")
+            say("お金が 足りない！")
             return
         try:
-            if sword.forge():
+            if job_lab.run_in_game(sword.forge):
                 self.game.party.gold = self.game.party.gold - FORGE_PRICE
-                say(f"{sword.name}を きたえた！ レベル{sword.level()}になった。")
+                say(f"{sword.name}を 鍛えた！ レベル{sword.level()}になった。")
                 holder = self.game.magic_sword_holder
                 if holder in self.game.roster:
-                    sword.equip(holder)
+                    job_lab.run_in_game(sword.equip, holder)
             else:
-                say(f"{sword.name}は もう これ以上 きたえられない。")
+                say(f"{sword.name}は もう これ以上 鍛えられない。")
         except Exception as error:
-            say(f"魔法剣で エラーが起きた！（{type(error).__name__}: {error}）")
+            say(f"魔法剣で エラーが起きた！（{job_lab.trouble(error)}）")
 
     def update(self):
         pass
@@ -105,7 +131,7 @@ class GuildScene:
         ui.dim(screen, 120)
         ui.panel(screen, (180, 40, 600, 470), 235)
         ui.text(screen, "冒険者ギルド", 480, 80, 30, ui.YELLOW, center=True)
-        ui.text(screen, "受付「ようこそ！ 仲間を えらんだり、新しい仲間を さがしたり できますよ。」", 480, 130, 15, center=True)
+        ui.text(screen, "受付「ようこそ！ 仲間を 選んだり、新しい仲間を 探したり できますよ。」", 480, 130, 15, center=True)
         step = min(92, 580 // len(self.game.roster))
         x = 480 - len(self.game.roster) * step // 2
         for member in self.game.roster:
@@ -119,7 +145,7 @@ class GuildScene:
         sword = self.game.magic_sword
         if sword is not None:
             try:
-                ui.text(screen, f"{sword.name}  Lv{sword.level()}・{sword.element()}・こうげき+{sword.power}", 480, 512, 13, ui.GRAY, center=True)
+                ui.text(screen, f"{sword.name}  Lv{sword.level()}・{sword.element()}・攻撃+{sword.power}", 480, 512, 13, ui.GRAY, center=True)
             except Exception:
                 pass
         ui.draw_messages(screen, messages.recent(3), (180, 530, 600, 96), 16)
@@ -132,10 +158,10 @@ class PartyScene:
     def __init__(self, game):
         self.game = game
         self.chosen = list(game.party.members)
-        self.note = f"クリックで 入れる・はずす（1〜{MAX_PARTY}人）"
+        self.note = f"クリックで 入れる・外す（1〜{MAX_PARTY}人）"
         self.buttons = [
-            make_button("けってい", (560, 570, 170, 48), "ok"),
-            make_button("もどる", (750, 570, 170, 48), "back"),
+            make_button("決定", (560, 570, 170, 48), "ok"),
+            make_button("戻る", (750, 570, 170, 48), "back"),
         ]
 
     def card_rect(self, i):
@@ -157,7 +183,7 @@ class PartyScene:
                 member = self.game.roster[i]
                 if member in self.chosen:
                     if len(self.chosen) == 1:
-                        self.note = "だれか1人は パーティーに いないとね！"
+                        self.note = "誰か1人は パーティーに いないとね！"
                     else:
                         self.chosen.remove(member)
                 elif len(self.chosen) >= MAX_PARTY:
@@ -172,7 +198,7 @@ class PartyScene:
         mouse = pygame.mouse.get_pos()
         screen.blit(ui.background("bg_village.jpg"), (0, 0))
         ui.dim(screen, 150)
-        ui.text(screen, "仲間を えらぶ", 40, 30, 26, ui.YELLOW)
+        ui.text(screen, "仲間を 選ぶ", 40, 30, 26, ui.YELLOW)
         ui.text(screen, self.note, 920, 40, 16, right=True)
         for i in range(len(self.game.roster)):
             member = self.game.roster[i]
@@ -200,7 +226,7 @@ class TrialMapScene:
     def __init__(self, game, return_to="guild"):
         self.return_to = return_to
         self.game = game
-        self.back = make_button("もどる", (790, 580, 150, 44), "back")
+        self.back = make_button("戻る", (790, 580, 150, 44), "back")
         self.note = ""
 
     def row_rect(self, i):
@@ -218,7 +244,7 @@ class TrialMapScene:
                 stage = lessons.STAGES[i]
                 if slides.was_seen(stage.number):
                     self.open_stage(stage)
-                else:   # はじめての 試練は、さきに 説明スライドを 見せる
+                else:   # はじめての 試練は、先に 説明スライドを 見せる
                     self.game.scene = slides.SlideScene(self.game, stage, lambda: self.open_stage(stage))
                 return
 
@@ -260,7 +286,7 @@ class TrialMapScene:
                     (110, 220, 210) if open_ else ui.GRAY)
             ui.text(screen, stage.description, rect.x + 170, rect.y + 38, 15, ui.WHITE if open_ else ui.GRAY)
             if not open_:
-                status = "まだ ひらいていない"
+                status = "まだ 開いていない"
                 status_color = ui.GRAY
             elif cleared:
                 status = "合格！"
@@ -277,23 +303,23 @@ class TrialMapScene:
 
 
 def show_slides(game, stage):
-    """説明スライドを もう一度 見て、今の 画面へ もどる"""
+    """説明スライドを もう一度 見て、今の 画面へ 戻る"""
     here = game.scene
 
     def back():
         game.scene = here
 
-    game.scene = slides.SlideScene(game, stage, back, "もどる")
+    game.scene = slides.SlideScene(game, stage, back, "戻る")
 
 
 class LessonSelectScene:
-    """試練の中から 1つ えらぶ（職業・転職）"""
+    """試練の中から 1つ 選ぶ（職業・転職）"""
 
     def __init__(self, game, stage, trial_map):
         self.trial_map = trial_map
         self.game = game
         self.stage = stage
-        self.back = make_button("もどる", (770, 575, 160, 46), "back")
+        self.back = make_button("戻る", (770, 575, 160, 46), "back")
         self.slide_button = make_button("説明スライド", (590, 575, 165, 46), "slides")
 
     def card_rect(self, i):
@@ -356,7 +382,7 @@ class LessonSelectScene:
 # コーディング
 # ----------------------------------------------
 class ClassViewer:
-    """ヒントと、親クラス・見本クラスのコードを タブで切りかえて見る画面"""
+    """ヒントと、親クラス・見本クラスのコードを タブで切り替えて見る画面"""
 
     def __init__(self, tabs):
         self.tabs = tabs
@@ -367,7 +393,7 @@ class ClassViewer:
         self.buttons = [
             make_button("▲", (36, 578, 60, 40), "up"),
             make_button("▼", (102, 578, 60, 40), "down"),
-            make_button("とじる（Esc）", (744, 578, 180, 40), "close"),
+            make_button("閉じる（Esc）", (744, 578, 180, 40), "close"),
         ]
 
     def open(self, name):
@@ -387,7 +413,7 @@ class ClassViewer:
         self.tops[self.tab] = max(0, min(most, self.tops[self.tab] + amount))
 
     def handle_event(self, event):
-        """とじるときは True を返す"""
+        """閉じるときは True を返す"""
         if event.type == pygame.MOUSEWHEEL:
             self.scroll(-event.y * 3)
         elif event.type == pygame.KEYDOWN:
@@ -408,7 +434,7 @@ class ClassViewer:
         return False
 
     def click(self, pos):
-        """とじるときは True を返す"""
+        """閉じるときは True を返す"""
         for i in range(len(self.tabs)):
             if self.tab_rect(i).collidepoint(pos):
                 self.tab = i
@@ -464,7 +490,7 @@ class ClassViewer:
             y = self.content.y + (self.content.height - height) * top // (len(lines) - self.rows())
             pygame.draw.rect(screen, (110, 116, 150), (self.content.right - 6, y, 5, height), border_radius=2)
             ui.text(screen, f"{top + 1}〜{min(len(lines), top + self.rows())} / {len(lines)}行", 176, 580, 13, ui.GRAY)
-        ui.text(screen, "ホイール・↑↓で スクロール　←→で タブ切りかえ", 176, 600, 13, ui.GRAY)
+        ui.text(screen, "ホイール・↑↓で スクロール　←→で タブ切り替え", 176, 600, 13, ui.GRAY)
         for button in self.buttons:
             button.draw(screen, mouse)
 
@@ -475,7 +501,7 @@ class CodingScene:
         self.lesson = lesson
         self.back_scene = back_scene
         self.level = lessons.draft_level(lesson)   # 自分で 書く量（blanks.py）
-        self.writing = None                        # さいごに 書きはじめた 穴の 番号
+        self.writing = None                        # 最後に 書きはじめた 穴の 番号
         self.editor = TextEditor((10, 58, 610, 410), lessons.load_draft(lesson))
         self.result = None
         self.viewer = None
@@ -488,7 +514,7 @@ class CodingScene:
             make_button("クラスを見る（F1）", (306, 8, 180, 42), "classes"),
             make_button("リセット", (494, 8, 100, 42), "reset"),
             make_button("説明スライド", (602, 8, 150, 42), "slides"),
-            make_button("もどる", (830, 8, 120, 42), "back"),
+            make_button("戻る", (830, 8, 120, 42), "back"),
         ]
         self.action_button = None
         self.icon_rects = []
@@ -511,11 +537,11 @@ class CodingScene:
         lessons.save_draft(self.lesson, self.level, source)
         holes = self.editor.holes()
         if len(holes) > 0:
-            # 穴が のこっているうちは、中身の チェックを しない
+            # 穴が 残っているうちは、中身の チェックを しない
             self.result = job_lab.CheckResult()
             row, left, right, number = holes[0]
             name = "＿＿＿" if number is None else f"穴 {number}"
-            self.result.ng(f"{row + 1}行目：{name} が まだ うまっていません（のこり {len(holes)}つ）", row + 1)
+            self.result.ng(f"{row + 1}行目：{name} が まだ 埋まっていません（残り {len(holes)}つ）", row + 1)
             self.result.ng(blanks.hint(self.lesson, self.level, number), row + 1)
             self.editor.go_to_hole(holes[0])
             self.editor.error_line = None
@@ -528,7 +554,7 @@ class CodingScene:
             save_data.remember_source(self.result.job_class, self.lesson.key, source)
             self.lesson.after_pass(self.game, self.result)
         if self.result.line is not None and self.result.line <= len(self.editor.lines):
-            # まちがっている行へ カーソルを動かして 見えるようにする
+            # 間違っている行へ カーソルを動かして 見えるようにする
             self.editor.row = self.result.line - 1
             self.editor.col = len(self.editor.lines[self.editor.row])
             self.editor.keep_visible()
@@ -559,13 +585,13 @@ class CodingScene:
         self.show_hole_hint()
 
     def remember_hole(self):
-        """いま のっている 穴を おぼえる（書きはじめて 穴が 消えても 説明を 出すため）"""
+        """いま のっている 穴を 覚える（書きはじめて 穴が 消えても 説明を 出すため）"""
         here = self.editor.hole_here()
         if here is not None:
             self.writing = here[3]
 
     def show_hole_hint(self):
-        """穴が のこっているあいだは、前の チェックの結果を 消して 穴の説明を 出す"""
+        """穴が 残っているあいだは、前の チェックの結果を 消して 穴の説明を 出す"""
         if len(self.editor.holes()) > 0:
             self.result = None
             self.make_action_button()
@@ -616,13 +642,13 @@ class CodingScene:
             self.viewer = self.reference
         elif action == "classes":
             if self.reference.tab == 0:
-                self.reference.open("受けつぐもの")
+                self.reference.open("受け継ぐもの")
             self.viewer = self.reference
         elif action == "reset":
-            choices = ["穴うめから はじめる", "ぜんぶ 自分で 書く"]
+            choices = ["穴うめから 始める", "全部 自分で 書く"]
             if blanks.written_alone(self.lesson, lessons.start_level(self.lesson)):
-                choices = ["さいしょから 書きなおす"]
-            self.popup = Chooser("今のコードを 消して 書きなおす？", choices, None, None)
+                choices = ["最初から 書き直す"]
+            self.popup = Chooser("今のコードを 消して 書き直す？", choices, None, None)
         elif action == "slides":
             self.save_editor()
             for stage in lessons.STAGES:
@@ -643,16 +669,16 @@ class CodingScene:
         here = self.editor.hole_here()
         numbers = [hole[3] for hole in holes]
         if here is None and self.writing is not None and self.writing not in numbers:
-            # 何行も 書く 穴は、書いている とちゅうも 説明を 出しておく
-            self.draw_hole_text(screen, f"穴 {self.writing} を 書いているところ（のこり {len(holes)}つ）", self.writing,
-                                "Enter … つぎの行　書けたら、つぎの穴を クリック")
+            # 何行も 書く 穴は、書いている 途中も 説明を 出しておく
+            self.draw_hole_text(screen, f"穴 {self.writing} を 書いているところ（残り {len(holes)}つ）", self.writing,
+                                "Enter … 次の行　書けたら、次の穴を クリック")
             return
         if here is None:
-            ui.text(screen, f"のこりの穴は {len(holes)}つ。Tab キーか クリックで 穴へ 行こう。", 26, 490, 17, ui.YELLOW)
+            ui.text(screen, f"残りの穴は {len(holes)}つ。Tab キーか クリックで 穴へ 行こう。", 26, 490, 17, ui.YELLOW)
             return
-        title = "ここを うめよう" if here[3] is None else f"穴 {here[3]}"
-        self.draw_hole_text(screen, f"{title}（のこり {len(holes)}つ）", here[3],
-                            "そのまま 文字を 打つと 入ります。Tab … つぎの穴　F5 … チェック")
+        title = "ここを 埋めよう" if here[3] is None else f"穴 {here[3]}"
+        self.draw_hole_text(screen, f"{title}（残り {len(holes)}つ）", here[3],
+                            "そのまま 文字を 打つと 入ります。Tab … 次の穴　F5 … チェック")
 
     def draw_hole_text(self, screen, title, number, guide):
         ui.text(screen, title, 26, 488, 20, ui.YELLOW)
@@ -719,7 +745,7 @@ class CodingScene:
         if self.result is None and len(self.editor.holes()) > 0:
             self.draw_hole_hint(screen)
         elif self.result is None and self.writing is not None:
-            self.draw_hole_text(screen, f"穴 {self.writing} を 書いているところ（さいごの穴）", self.writing,
+            self.draw_hole_text(screen, f"穴 {self.writing} を 書いているところ（最後の穴）", self.writing,
                                 "書けたら「▶ チェック」（F5）を 押そう")
         elif self.result is None:
             ui.text(screen, "書けたら「▶ チェック」を押そう。正しく書けていれば 合格です！", 26, 490, 16)
@@ -760,7 +786,7 @@ class NameScene:
         self.note = ""
         self.frame = 0
         self.buttons = [
-            make_button("けってい", (380, 470, 200, 50), "ok"),
+            make_button("決定", (380, 470, 200, 50), "ok"),
         ]
         pygame.key.start_text_input()
 
@@ -831,7 +857,7 @@ class NameScene:
 
 
 # ----------------------------------------------
-# 仲間と わかれる
+# 仲間と 別れる
 # ----------------------------------------------
 def job_for_member(member):
     """ギルドで作った仲間なら その職業、はじめからの仲間なら None"""
@@ -844,12 +870,12 @@ def job_for_member(member):
 class FarewellScene:
     def __init__(self, game):
         self.game = game
-        self.chosen = None   # わかれるか 確認中の仲間
+        self.chosen = None   # 別れるか 確認中の仲間
         self.note = "ギルドで作った仲間を クリック"
-        self.back = make_button("もどる", (750, 570, 170, 48), "back")
+        self.back = make_button("戻る", (750, 570, 170, 48), "back")
         self.confirm_buttons = [
-            make_button("わかれる", (250, 400, 140, 46), "leave"),
-            make_button("わかれて コードも消す", (400, 400, 220, 46), "leave_code"),
+            make_button("別れる", (250, 400, 140, 46), "leave"),
+            make_button("別れて コードも消す", (400, 400, 220, 46), "leave_code"),
             make_button("やめる", (630, 400, 100, 46), "cancel"),
         ]
 
@@ -871,7 +897,7 @@ class FarewellScene:
             if self.card_rect(i).collidepoint(pos):
                 member = self.game.roster[i]
                 if job_for_member(member) is None:
-                    self.note = f"{member.name}は はじめからの仲間なので、わかれられません"
+                    self.note = f"{member.name}は はじめからの仲間なので、別れられません"
                 else:
                     self.chosen = member
 
@@ -882,11 +908,11 @@ class FarewellScene:
             self.game.party.members.remove(member)
         if len(self.game.party.members) == 0:
             self.game.party.members.append(self.game.roster[0])
-        say(f"{member.name}（{job.job_name}）は 仲間から はなれた。")
+        say(f"{member.name}（{job.job_name}）は 仲間から 離れた。")
         if delete_code and os.path.exists(job_lab.draft_path(job)):
             os.remove(job_lab.draft_path(job))
             say(f"{job.job_name}のコード（my_jobs/{job.key}.py）も 消した。")
-        self.note = f"{member.name}と わかれました"
+        self.note = f"{member.name}と 別れました"
 
     def update(self):
         pass
@@ -895,7 +921,7 @@ class FarewellScene:
         mouse = pygame.mouse.get_pos()
         screen.blit(ui.background("bg_village.jpg"), (0, 0))
         ui.dim(screen, 150)
-        ui.text(screen, "仲間と わかれる", 40, 30, 26, ui.YELLOW)
+        ui.text(screen, "仲間と 別れる", 40, 30, 26, ui.YELLOW)
         ui.text(screen, self.note, 920, 40, 16, right=True)
         for i in range(len(self.game.roster)):
             member = self.game.roster[i]
@@ -920,7 +946,7 @@ class FarewellScene:
             ui.panel(screen, (230, 180, 520, 290), 248, ui.YELLOW)
             face = face_image(self.chosen, 110, 100)
             screen.blit(face, (480 - face.get_width() // 2, 196))
-            ui.text(screen, f"{self.chosen.name}と わかれますか？", 480, 330, 20, ui.YELLOW, center=True)
+            ui.text(screen, f"{self.chosen.name}と 別れますか？", 480, 330, 20, ui.YELLOW, center=True)
             job = job_for_member(self.chosen)
             ui.text(screen, f"コード（my_jobs/{job.key}.py）を残せば、また チェックするだけで 作れます", 480, 364, 13, ui.GRAY, center=True)
             for button in self.confirm_buttons:

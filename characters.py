@@ -9,7 +9,7 @@
 #    └─ Monster（敵の共通部分）
 #         └─ Boss（ボス）
 #
-#   Skill（とくぎ・まほう1つぶんの情報）
+#   Skill（特技・魔法1つぶんの情報）
 #
 # ★ ポイント
 #   ・__init__（コンストラクタ）は Character と Skill にだけ書いています。
@@ -23,41 +23,41 @@ from messages import say
 
 
 class Skill:
-    """とくぎ・まほう1つぶんの情報"""
+    """特技・魔法1つぶんの情報"""
 
     def __init__(self, name, mp, target, description, icon):
-        self.name = name                # なまえ
+        self.name = name                # 名前
         self.mp = mp                    # 使うMP
-        self.target = target            # だれに使うか（下の5種類）
+        self.target = target            # 誰に使うか（下の5種類）
         self.description = description  # 説明文
         self.icon = icon                # アイコンの画像ファイル名（なければ None）
         # target の種類
         #   "enemy"   … 敵1体     "enemies" … 敵全体
         #   "ally"    … 仲間1人   "allies"  … 仲間全員
-        #   "fallen"  … たおれた仲間1人
+        #   "fallen"  … 倒れた仲間1人
 
 
 class Character:
     """味方・敵すべてのキャラクターの親クラス"""
 
     def __init__(self, name, image, max_hp, max_mp, attack, defense, speed, exp, gold):
-        self.name = name          # なまえ
+        self.name = name          # 名前
         self.image = image        # 画像ファイル名（assets フォルダの中）
         self.max_hp = max_hp      # 最大HP
         self.hp = max_hp          # 今のHP
         self.max_mp = max_mp      # 最大MP
         self.mp = max_mp          # 今のMP
-        self.attack = attack      # こうげき力
-        self.defense = defense    # ぼうぎょ力
-        self.speed = speed        # すばやさ
-        self.exp = exp            # けいけんち（敵はたおされた時にくれる量）
-        self.gold = gold          # お金（敵はたおされた時にくれる量）
+        self.attack = attack      # 攻撃力
+        self.defense = defense    # 防御力
+        self.speed = speed        # 素早さ
+        self.exp = exp            # 経験値（敵は倒された時にくれる量）
+        self.gold = gold          # お金（敵は倒された時にくれる量）
         self.level = 1            # レベル
-        self.guarding = False     # ぼうぎょ中かどうか
+        self.guarding = False     # 防御中かどうか
         self.weapon_name = "なし"  # 装備している武器
-        self.weapon_power = 0     # 武器のつよさ
+        self.weapon_power = 0     # 武器の強さ
         self.armor_name = "なし"   # 装備している防具
-        self.armor_power = 0      # 防具のつよさ
+        self.armor_power = 0      # 防具の強さ
 
     def is_alive(self):
         """生きていれば True"""
@@ -93,13 +93,13 @@ class Character:
     def use_mp(self, cost):
         """MPを使う。足りなければ False"""
         if self.mp < cost:
-            say(f"しかし MPが たりない！")
+            say(f"しかし MPが 足りない！")
             return False
         self.mp = self.mp - cost
         return True
 
     def calc_damage(self, target, rate):
-        """こうげき力 × rate から、あいてのぼうぎょ力を引いたダメージを計算する"""
+        """攻撃力 × rate から、相手の防御力を引いたダメージを計算する"""
         damage = int(self.attack * rate) - target.defense // 2 + random.randint(-2, 2)
         if random.randint(1, 16) == 1:
             say("会心の一撃！")
@@ -107,22 +107,22 @@ class Character:
         return damage
 
     def hit(self, target, rate):
-        """あいてにダメージを与える"""
+        """相手にダメージを与える"""
         damage = self.calc_damage(target, rate)
         dealt = target.take_damage(damage)
         say(f"{target.name}に {dealt} のダメージ！")
         if not target.is_alive():
-            say(f"{target.name}は たおれた！")
+            say(f"{target.name}は 倒れた！")
 
     def normal_attack(self, target):
-        """ふつうのこうげき（倍率 1.0）"""
-        say(f"{self.name}の こうげき！")
+        """普通の攻撃（倍率 1.0）"""
+        say(f"{self.name}の 攻撃！")
         self.hit(target, 1.0)
 
     def guard(self):
-        """ぼうぎょする（次の自分の番まで、受けるダメージが半分）"""
+        """防御する（次の自分の番まで、受けるダメージが半分）"""
         self.guarding = True
-        say(f"{self.name}は みをまもっている。")
+        say(f"{self.name}は 身を守っている。")
 
 
 # ----------------------------------------------
@@ -135,17 +135,17 @@ class Hero(Character):
     #   Warrior / Mage / Priest がそれぞれ「追加」します。
 
     def next_level_exp(self):
-        """次のレベルに必要な けいけんち"""
+        """次のレベルに必要な 経験値"""
         return self.level * self.level * 12
 
     def gain_exp(self, amount):
-        """けいけんちを もらう。たまったらレベルアップ"""
+        """経験値を もらう。たまったらレベルアップ"""
         self.exp = self.exp + amount
         while self.exp >= self.next_level_exp():
             self.level_up()
 
     def level_up(self):
-        """レベルを1つ上げて、HP・MP・こうげき力などを ふやす"""
+        """レベルを1つ上げて、HP・MP・攻撃力などを 増やす"""
         self.level = self.level + 1
         up_hp = self.max_hp // 8 + random.randint(2, 5)
         up_mp = self.max_mp // 8 + random.randint(1, 3)
@@ -176,7 +176,7 @@ class Warrior(Hero):
     def skills(self):
         return [
             Skill("かぶとわり", 3, "enemy", "1体に大ダメージ", None),
-            Skill("なぎはらい", 5, "enemies", "敵全体にこうげき", None),
+            Skill("なぎはらい", 5, "enemies", "敵全体に攻撃", None),
         ]
 
     def power_slash(self, target):
@@ -196,7 +196,7 @@ class Warrior(Hero):
         return True
 
     def use_skill(self, number, target, enemies, allies):
-        """number 番目のとくぎを使う。行動したら True"""
+        """number 番目の特技を使う。行動したら True"""
         if number == 0:
             return self.power_slash(target)
         return self.sweep(enemies)
@@ -219,7 +219,7 @@ class Mage(Hero):
         dealt = target.take_damage(damage)
         say(f"{target.name}に {dealt} のダメージ！")
         if not target.is_alive():
-            say(f"{target.name}は たおれた！")
+            say(f"{target.name}は 倒れた！")
 
     def fire(self, target):
         if not self.use_mp(4):
@@ -253,20 +253,20 @@ class Priest(Hero):
         return [
             Skill("ヒール", 3, "ally", "仲間1人のHPを回復", None),
             Skill("いのり", 7, "allies", "仲間全員のHPを回復", None),
-            Skill("リバイブ", 12, "fallen", "たおれた仲間を復活", None),
+            Skill("リバイブ", 12, "fallen", "倒れた仲間を復活", None),
         ]
 
     def heal(self, ally):
         if not self.use_mp(3):
             return False
         healed = ally.recover_hp(25 + self.level * 4)
-        say(f"{self.name}は ヒールを となえた！ {ally.name}の HPが {healed} かいふく。")
+        say(f"{self.name}は ヒールを となえた！ {ally.name}の HPが {healed} 回復。")
         return True
 
     def pray(self, allies):
         if not self.use_mp(7):
             return False
-        say(f"{self.name}は いのりを ささげた！ みんなの HPが かいふくした。")
+        say(f"{self.name}は いのりを ささげた！ みんなの HPが 回復した。")
         for ally in allies:
             if ally.is_alive():
                 ally.recover_hp(15 + self.level * 3)
@@ -276,7 +276,7 @@ class Priest(Hero):
         if not self.use_mp(12):
             return False
         ally.hp = ally.max_hp // 2
-        say(f"{self.name}は リバイブを となえた！ {ally.name}が いきかえった！")
+        say(f"{self.name}は リバイブを となえた！ {ally.name}が 生き返った！")
         return True
 
     def use_skill(self, number, target, enemies, allies):
@@ -291,10 +291,10 @@ class Priest(Hero):
 # 敵
 # ----------------------------------------------
 class Monster(Character):
-    """敵の共通クラス。とくぎと行動を追加する"""
+    """敵の共通クラス。特技と行動を追加する"""
 
     def set_skill(self, skill_name, skill_rate, skill_chance, skill_all):
-        """skill_rate: 倍率 / skill_chance: 使う確率(%) / skill_all: 全体こうげきなら True"""
+        """skill_rate: 倍率 / skill_chance: 使う確率(%) / skill_all: 全体攻撃なら True"""
         self.skill_name = skill_name
         self.skill_rate = skill_rate
         self.skill_chance = skill_chance
@@ -322,7 +322,7 @@ class Boss(Monster):
         self.last_words = last_words
 
     def is_angry(self):
-        """HPが 半分より へったら True（1ターンに 2回 行動する）"""
+        """HPが 半分より 減ったら True（1ターンに 2回 行動する）"""
         return self.is_alive() and self.hp <= self.max_hp // 2
 
     def speak_angry(self):

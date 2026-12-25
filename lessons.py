@@ -1,13 +1,13 @@
 # ==============================================
 # lessons.py  コーディングの試練（先生用）
 #
-#   試練1 継承          … 5つの職業の仲間を つくる（job_lab.py）
+#   試練1 継承          … 5つの職業の仲間を 作る（job_lab.py）
 #   試練2 オーバーライド … 転職（Warrior → 剣聖 など）
 #   試練3 カプセル化＋継承 … 魔法剣 MagicSword(Weapon)
 #   試練4 ポリモーフィズム … お守り Charm と お守りぶくろ CharmBag
 #   試練5 抽象クラス     … 進化した お守り AbstractCharm（@abstractmethod）
 #   試練6 デコレーター   … 必殺技 Ultimate（@property と 自作の デコレーター）
-#   試練7 チャレンジ     … 闘技場（自分で設計した まものと 戦う）
+#   試練7 チャレンジ     … 闘技場（自分で設計した 魔物と 戦う）
 #
 #   前の試練に合格すると、次の試練が開放される。
 #   進み具合は my_jobs/progress.json に保存される。
@@ -72,7 +72,7 @@ def draft_path(lesson):
 
 
 def start_level(lesson):
-    """はじめから 書くときの レベル（1 から）。仲間は 1人 合格するたびに 自分で 書く量が ふえる"""
+    """はじめから 書くときの レベル（1 から）。仲間は 1人 合格するたびに 自分で 書く量が 増える"""
     if lesson.key not in blanks.JOBS:
         return 1
     level = 1
@@ -115,10 +115,10 @@ def save_draft(lesson, level, source):
 
 
 # ----------------------------------------------
-# コードを しらべる道具（ast）
+# コードを 調べる道具（ast）
 # ----------------------------------------------
 def parse_classes(source, result, allow_abc=False, functions=None):
-    """文法・import・クラスの外のコードを しらべて、{クラス名: ClassDef} を返す。だめなら None
+    """文法・import・クラスの外のコードを 調べて、{クラス名: ClassDef} を返す。だめなら None
     allow_abc … from abc import ABC, abstractmethod を 書いてよいか
     functions … 辞書を わたすと、クラスの外の 関数も 書いてよくなり、{関数名: FunctionDef} が 入る"""
     try:
@@ -220,7 +220,7 @@ def public_assigns(function):
 
 
 def uses_type_check(function):
-    """isinstance・type()・__class__ で 種類を しらべているか"""
+    """isinstance・type()・__class__ で 種類を 調べているか"""
     for node in ast.walk(function):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ["isinstance", "type"]:
             return node.lineno
@@ -257,7 +257,7 @@ def decorators_of(function):
 
 
 def decorated_method(node, name, decorator):
-    """クラス node の中の、@decorator が ついた メソッド name（同じ名前が 2つあっても さがせる）"""
+    """クラス node の中の、@decorator が ついた メソッド name（同じ名前が 2つあっても 探せる）"""
     for item in node.body:
         if isinstance(item, ast.FunctionDef) and item.name == name and decorator in decorators_of(item):
             return item
@@ -283,7 +283,7 @@ def check_abc_import(source, result):
             for item in node.names:
                 names.append(item.name)
     if "ABC" not in names or "abstractmethod" not in names:
-        result.ng("いちばん上に from abc import ABC, abstractmethod を 書こう", None)
+        result.ng("一番上に from abc import ABC, abstractmethod を 書こう", None)
         return False
     return True
 
@@ -292,7 +292,7 @@ def check_decorator(result, function):
     """自分で作った デコレーターの 形：中に 関数を 作って、それを return しているか"""
     line = function.lineno
     if argument_count(function) != 1:
-        result.ng(f"{line}行目：デコレーターの 引数は もとの関数 1つです → def {function.name}(func):", line)
+        result.ng(f"{line}行目：デコレーターの 引数は 元の関数 1つです → def {function.name}(func):", line)
         return False
     func_name = function.args.args[0].arg
     inner = None
@@ -311,7 +311,7 @@ def check_decorator(result, function):
             else:
                 other_calls = other_calls + 1
     if not calls_func:
-        result.ng(f"{inner.lineno}行目：{inner.name} の中で もとの関数 {func_name}(...) を 呼ぼう", inner.lineno)
+        result.ng(f"{inner.lineno}行目：{inner.name} の中で 元の関数 {func_name}(...) を 呼ぼう", inner.lineno)
         return False
     if other_calls == 0:
         result.ng(f"{inner.lineno}行目：{inner.name} に、つけ足す 働き（say で 演出 など）を 書こう", inner.lineno)
@@ -327,7 +327,7 @@ def check_decorator(result, function):
 
 
 def real_code(function):
-    """デコレーターで つつまれた メソッドの、もとの関数の コード"""
+    """デコレーターで つつまれた メソッドの、元の関数の コード"""
     while getattr(function, "__closure__", None):
         inner = None
         for cell in function.__closure__:
@@ -368,7 +368,7 @@ def try_charm_bag(bag, max_damage, max_hp, max_mp, seen):
     finally:
         random.setstate(saved)
     if not changed:
-        return "お守りを 発動しても、何も かわりませんでした。回復や ダメージを 入れよう"
+        return "お守りを 発動しても、何も 変わりませんでした。回復や ダメージを 入れよう"
     return None
 
 
@@ -419,24 +419,24 @@ def runtime_ng(result, error):
     line = error_line(error)
     text = runtime_message(error)
     if "skill_" in str(error):
-        text = "とくぎが 決まっていません。ArenaMonster の __init__ で self.set_skill(名前, 倍率, 確率, 全体なら True) を 呼ぼう"
+        text = "特技が 決まっていません。ArenaMonster の __init__ で self.set_skill(名前, 倍率, 確率, 全体なら True) を 呼ぼう"
     if isinstance(error, AttributeError) and "'name'" in str(error):
-        text = text + "。親の __init__ が 動いていないかも。super().__init__(...) を 書いたか たしかめよう"
+        text = text + "。親の __init__ が 動いていないかも。super().__init__(...) を 書いたか 確かめよう"
     if "abstract class" in str(error):
         text = abstract_message(str(error))
     result.ng((f"{line}行目：" if line else "") + text, line)
 
 
 def abstract_message(text):
-    """抽象クラスの エラー（Python の 版によって 文が ちがう）を 日本語にする"""
+    """抽象クラスの エラー（Python の 版によって 文が 違う）を 日本語にする"""
     name = text.split("abstract class ")[1].split(" ")[0]
     rest = text.split("method")[-1].lstrip("s").replace("'", "").strip()
     return (f"{name} の オブジェクトは 作れません。@abstractmethod の {rest.replace(', ', '・')} を "
-            f"{name} に 書きわすれていませんか？（抽象クラスが 教えてくれた まちがいです）")
+            f"{name} に 書き忘れていませんか？（抽象クラスが 教えてくれた 間違いです）")
 
 
 # ----------------------------------------------
-# 「受けつぐもの」の一覧（どの親クラスでも使える版）
+# 「受け継ぐもの」の一覧（どの親クラスでも使える版）
 # ----------------------------------------------
 def method_lines(cls):
     lines = []
@@ -465,7 +465,7 @@ def chain_summary(child_name, chain, notes):
     lines.append("")
     for cls in chain:
         if "__init__" in cls.__dict__:
-            lines.append(f"【受けつぐ変数】 {cls.__name__} の __init__ で作られる")
+            lines.append(f"【受け継ぐ変数】 {cls.__name__} の __init__ で作られる")
             for line in inspect.getsource(cls.__init__).split("\n"):
                 line = line.strip()
                 if line.startswith("self.") and "=" in line:
@@ -474,7 +474,7 @@ def chain_summary(child_name, chain, notes):
                     lines.append("  " + job_lab.pad(variable, 22) + comment)
             lines.append("")
     for cls in chain:
-        lines.append(f"【{cls.__name__} の メソッド】（{child_name} が 受けつぐ）")
+        lines.append(f"【{cls.__name__} の メソッド】（{child_name} が 受け継ぐ）")
         lines = lines + method_lines(cls)
         lines.append("")
     return lines + notes
@@ -507,7 +507,7 @@ class Lesson:
         return [["ヒント", self.hint_lines(), None, f"ヒント：{self.title}"]]
 
     def after_pass(self, game, result):
-        """合格するたびに 呼ばれる（作りなおしたクラスに 入れかえる など）"""
+        """合格するたびに 呼ばれる（作り直したクラスに 入れ替える など）"""
 
     def action_label(self, game, result):
         """合格したときに 出すボタン（なければ None）"""
@@ -539,12 +539,12 @@ class JobLesson(Lesson):
 
     def reference_tabs(self):
         tabs = [
-            ["ヒント", self.hint_lines(), None, f"ヒント：{self.job.job_name}（class {self.job.class_name}）の かたち"],
-            ["受けつぐもの", job_lab.inherited_summary(self.job), None,
-             f"{self.job.class_name} が 親クラスから 受けつぐもの（characters.py から自動で作った一覧）"],
+            ["ヒント", self.hint_lines(), None, f"ヒント：{self.job.job_name}（class {self.job.class_name}）の 形"],
+            ["受け継ぐもの", job_lab.inherited_summary(self.job), None,
+             f"{self.job.class_name} が 親クラスから 受け継ぐもの（characters.py から自動で作った一覧）"],
             code_tab(Character, "親の親クラス：コンストラクタ（__init__）はここだけ"),
             code_tab(Hero, "親クラス：あなたのクラスは これを継承する"),
-            code_tab(Skill, "とくぎ1つぶんの クラス"),
+            code_tab(Skill, "特技1つぶんの クラス"),
             code_tab(Warrior, "見本：Hero を継承した 戦士"),
             code_tab(Mage, "見本：Hero を継承した 魔法使い"),
             code_tab(Priest, "見本：Hero を継承した 僧侶"),
@@ -564,7 +564,7 @@ class JobLesson(Lesson):
         member = self.member(game)
         if member is not None:
             member.__class__ = result.job_class
-            say(f"{member.name}の とくぎを 新しいコードに 入れかえた！")
+            say(f"{member.name}の 特技を 新しいコードに 入れ替えた！")
 
     def action_label(self, game, result):
         return "仲間にする！" if self.member(game) is None else None
@@ -574,7 +574,7 @@ class JobLesson(Lesson):
         scene.leave(guild_scenes.NameScene(game, self.job, result.job_class))
 
     def pass_note(self, game):
-        return "新しい仲間が つくれます" if self.member(game) is None else "仲間の とくぎを 入れかえました"
+        return "新しい仲間が 作れます" if self.member(game) is None else "仲間の 特技を 入れ替えました"
 
 
 # ---------- 試練2：オーバーライド（転職） ----------
@@ -602,15 +602,15 @@ class PromotionLesson(Lesson):
 #  転職の試練：{self.parent_job()} → {self.new_job}（オーバーライド）
 # ==========================================
 #  オーバーライド … 親クラスに ある メソッドを、子クラスで
-#                   同じ名前・同じ引数で 書きなおすこと。
+#                   同じ名前・同じ引数で 書き直すこと。
 #  ルール
 #   ・{p} を継承する（class {self.class_name}({p}):）
 #   ・次の2つを オーバーライドする
 #       job_name(self)    … 新しい職業名を返す（「{self.parent_job()}」以外）
-#       normal_attack(self, target) … 新しい「こうげき」
-#   ・skills・use_skill などは 書かなければ {p} から 受けつぐ
+#       normal_attack(self, target) … 新しい「攻撃」
+#   ・skills・use_skill などは 書かなければ {p} から 受け継ぐ
 #   ・__init__ と super() は まだ使わない（次の試練で 習います）
-#  合格すると {self.member_name}が 転職して、戦闘の「こうげき」が
+#  合格すると {self.member_name}が 転職して、戦闘の「攻撃」が
 #  あなたの normal_attack で 動きます。
 
 class {self.class_name}({p}):
@@ -623,14 +623,14 @@ class {self.class_name}({p}):
   親（{p}）にも Character にも normal_attack がある。
   子（{self.class_name}）に 同じ名前の normal_attack を書くと、
   {self.member_name}.normal_attack(敵) で 子の ほうが 呼ばれる。
-  → 戦闘画面は 何も変えていないのに、「こうげき」の 動きが かわる！
+  → 戦闘画面は 何も変えていないのに、「攻撃」の 動きが 変わる！
 
 【親の normal_attack（Character）】
     def normal_attack(self, target):
-        say(f"{{self.name}}の こうげき！")
+        say(f"{{self.name}}の 攻撃！")
         self.hit(target, 1.0)
 
-【かたち（＿＿＿をうめよう）】
+【形（＿＿＿を埋めよう）】
 class {self.class_name}({p}):
     def job_name(self):
         return ＿＿＿
@@ -638,23 +638,23 @@ class {self.class_name}({p}):
     def normal_attack(self, target):
         say(f"{{self.name}}の ＿＿＿！")
         self.hit(target, ＿＿＿)
-        self.hit(target, ＿＿＿)      # 2回こうげき など、くふうしよう
+        self.hit(target, ＿＿＿)      # 2回攻撃 など、くふうしよう
 
 【くふうの例】
-  ・2回 こうげき（倍率を 0.7 ずつ）
-  ・こうげきの あとで 自分の MP を 回復（self.recover_mp(2)）
+  ・2回 攻撃（倍率を 0.7 ずつ）
+  ・攻撃の あとで 自分の MP を 回復（self.recover_mp(2)）
   ・random.randint(1, 4) == 1 なら 大ダメージ
-  ※ 強さの上限：平均で こうげき力の 1.7倍 くらいまで
+  ※ 強さの上限：平均で 攻撃力の 1.7倍 くらいまで
 '''.split("\n")
 
     def reference_tabs(self):
         return [
             ["ヒント", self.hint_lines(), None, f"ヒント：{self.title}"],
-            ["受けつぐもの", chain_summary(self.class_name, [Character, Hero, self.parent], [
+            ["受け継ぐもの", chain_summary(self.class_name, [Character, Hero, self.parent], [
                 "【この試練の ポイント】",
                 "  上の一覧に ある名前（job_name・normal_attack）を 子クラスに書くと オーバーライド。",
                 f"  job_name は {self.parent.__name__} に、normal_attack は Character に あります。",
-            ]), None, f"{self.class_name} が 受けつぐもの（自動で作った一覧）"],
+            ]), None, f"{self.class_name} が 受け継ぐもの（自動で作った一覧）"],
             code_tab(Character, "normal_attack は ここにある"),
             code_tab(Hero, "Hero"),
             code_tab(self.parent, f"親クラス：job_name は ここにある"),
@@ -712,7 +712,7 @@ class {self.class_name}({p}):
                 result.ng("normal_attack が 呼ばれませんでした", methods["normal_attack"].lineno)
                 return result
             if snapshot(allies + enemies) == before:
-                result.ng(f"{methods['normal_attack'].lineno}行目：normal_attack で 何も かわりませんでした。self.hit(target, 倍率) などで こうげきしよう",
+                result.ng(f"{methods['normal_attack'].lineno}行目：normal_attack で 何も 変わりませんでした。self.hit(target, 倍率) などで 攻撃しよう",
                           methods["normal_attack"].lineno)
                 return result
             message = job_lab.attack_too_strong(job_class, self.job)
@@ -725,7 +725,7 @@ class {self.class_name}({p}):
                 if message is not None:
                     result.ng(message, None)
                     return result
-            result.ok("skills・use_skill は 親から 受けついで そのまま 使える")
+            result.ok("skills・use_skill は 親から 受け継いで そのまま 使える")
         except Exception as error:
             runtime_ng(result, error)
             return result
@@ -749,7 +749,7 @@ class {self.class_name}({p}):
         member = self.member(game)
         if self.promoted(game):
             member.__class__ = result.job_class
-            say(f"{member.name}の 動きを 新しいコードに 入れかえた！")
+            say(f"{member.name}の 動きを 新しいコードに 入れ替えた！")
 
     def action_label(self, game, result):
         if self.member(game) is None or self.promoted(game):
@@ -786,20 +786,20 @@ class SwordLesson(Lesson):
 #  1. __init__(self, name, image, price, power, description, element)
 #       ・super().__init__(name, image, price, power, description) で
 #         親（Item）の __init__ を 呼ぶ
-#       ・属性 element と、きたえた回数 level（最初は 1）を
-#         外から さわれない「非公開」の変数に する
+#       ・属性 element と、鍛えた回数 level（最初は 1）を
+#         外から 触れない「非公開」の変数に する
 #         → self.__element  self.__level（_ は2つ）
 #  2. ゲッター（中身を 読むだけの メソッド）
 #       element(self) … 属性を返す
 #       level(self)   … レベルを返す
-#  3. forge(self) … きたえる
+#  3. forge(self) … 鍛える
 #       ・level が 5 より 小さければ、level を 1、
 #         power を 3 上げて True を返す
 #       ・もう 5 なら 何もしないで False を返す
 #  4. equip(self, hero) を オーバーライドする
-#       ・super().equip(hero) で 親の「そうび」を してから、
+#       ・super().equip(hero) で 親の「装備」を してから、
 #         属性の メッセージを 出す
-#  合格すると 魔法剣が 手に入り、ギルドで きたえられます。
+#  合格すると 魔法剣が 手に入り、ギルドで 鍛えられます。
 
 class MagicSword(Weapon):
     pass
@@ -807,16 +807,16 @@ class MagicSword(Weapon):
 
     def hint_lines(self):
         return '''【カプセル化とは】
-  大事な データを 外から 直接 書きかえられないように かくして、
+  大事な データを 外から 直接 書き換えられないように 隠して、
   メソッド（ゲッター・forge）を 通してだけ 使わせること。
-    sword.__level = 9999   ← 外から こう書いても、クラスの中の __level は かわらない
-    sword.forge()          ← 決められた ルール（5まで）でしか ふえない
+    sword.__level = 9999   ← 外から こう書いても、クラスの中の __level は 変わらない
+    sword.forge()          ← 決められた ルール（5まで）でしか 増えない
 
 【super() とは】
   親クラスの メソッドを 呼ぶ。子に __init__ を書くと 親の __init__ は 自動で 動かないので、
   super().__init__(...) で 呼ぶ必要がある（理解度チェック 問題5・6・8）。
 
-【かたち（＿＿＿をうめよう）】
+【形（＿＿＿を埋めよう）】
 class MagicSword(Weapon):
     def __init__(self, name, image, price, power, description, element):
         super().__init__(＿＿＿)
@@ -844,11 +844,11 @@ class MagicSword(Weapon):
     def reference_tabs(self):
         return [
             ["ヒント", self.hint_lines(), None, "ヒント：魔法剣（カプセル化＋継承）"],
-            ["受けつぐもの", chain_summary("MagicSword", [Item, Weapon], [
+            ["受け継ぐもの", chain_summary("MagicSword", [Item, Weapon], [
                 "【この試練の ポイント】",
                 "  ・__init__ を書くので、super().__init__(…) で Item の __init__ を 呼ぶ",
                 "  ・equip を オーバーライドして、中で super().equip(hero) を 呼ぶ",
-            ]), None, "MagicSword が 受けつぐもの（自動で作った一覧）"],
+            ]), None, "MagicSword が 受け継ぐもの（自動で作った一覧）"],
             code_tab(Item, "親の親クラス：コンストラクタは ここ"),
             code_tab(Weapon, "親クラス：equip は ここ"),
             code_tab(Armor, "見本：Item を継承した 防具（Weapon の きょうだい）"),
@@ -884,7 +884,7 @@ class MagicSword(Weapon):
         public = public_assigns(init)
         for name in ["element", "level"]:
             if name in public:
-                result.ng(f"{init.lineno}行目：self.{name} は 外から 書きかえられます。self.__{name}（_ を2つ）に して かくそう", init.lineno)
+                result.ng(f"{init.lineno}行目：self.{name} は 外から 書き換えられます。self.__{name}（_ を2つ）に して 隠そう", init.lineno)
                 return result
         if "__element" not in private or "__level" not in private:
             result.ng(f"{init.lineno}行目：非公開の変数 self.__element と self.__level を 作ろう", init.lineno)
@@ -900,7 +900,7 @@ class MagicSword(Weapon):
                 return result
         if not calls_super(methods["equip"], "equip"):
             line = methods["equip"].lineno
-            result.ng(f"{line}行目：equip の中で super().equip(hero) を 呼ぼう（親の そうびの しくみを 使う）", line)
+            result.ng(f"{line}行目：equip の中で super().equip(hero) を 呼ぼう（親の 装備の 仕組みを 使う）", line)
             return result
         result.ok("equip を オーバーライドして、super().equip(hero) を 呼んでいる")
         log = QuietLog()
@@ -912,7 +912,7 @@ class MagicSword(Weapon):
                 result.ng(f"{init.lineno}行目：self.name・self.power が ありません。super().__init__ に 引数を 正しく わたそう", init.lineno)
                 return result
             if sword.name != "テストの剣" or sword.power != 10 or sword.price != 100:
-                result.ng(f"{init.lineno}行目：super().__init__ に わたす 引数の 順番を たしかめよう（name, image, price, power, description）", init.lineno)
+                result.ng(f"{init.lineno}行目：super().__init__ に わたす 引数の 順番を 確かめよう（name, image, price, power, description）", init.lineno)
                 return result
             if len(private_keys(sword, "MagicSword")) < 2:
                 result.ng(f"{init.lineno}行目：非公開の変数が 作られていません（self.__element = element など）", init.lineno)
@@ -937,15 +937,15 @@ class MagicSword(Weapon):
                 result.ng(f"{line}行目：forge() で self.__level を 1 ずつ 上げよう（今 {run_limited(sword.level)}）", line)
                 return result
             if sword.power <= 10:
-                result.ng(f"{line}行目：forge() で self.power（こうげき力）も 上げよう", line)
+                result.ng(f"{line}行目：forge() で self.power（攻撃力）も 上げよう", line)
                 return result
             if sword.power > 10 + 20:
                 result.ng(f"{line}行目：forge() で 上がる power が 大きすぎます（10 → {sword.power}）。1回に 3 ずつ 上げよう", line)
                 return result
-            result.ok(f"forge() で レベル5まで きたえられた（power 10 → {sword.power}）")
-            sword.__level = 9999   # 外から 書きかえようとしてみる
+            result.ok(f"forge() で レベル5まで 鍛えられた（power 10 → {sword.power}）")
+            sword.__level = 9999   # 外から 書き換えようとしてみる
             if run_limited(sword.level) != 5:
-                result.ng("外から sword.__level = 9999 と 書くと level() が かわってしまいました。self.__level を 使おう", None)
+                result.ng("外から sword.__level = 9999 と 書くと level() が 変わってしまいました。self.__level を 使おう", None)
                 return result
             result.ok("外から sword.__level = 9999 と 書いても、level() は 5 のまま（カプセル化で 守られている）")
             hero = Warrior("テスト戦士", "allen.png", 60, 10, 14, 9, 8, 0, 0)
@@ -953,12 +953,12 @@ class MagicSword(Weapon):
             run_limited(sword.equip, hero, seen=seen)
             if hero.weapon_name != sword.name or hero.attack != 14 + sword.power:
                 line = methods["equip"].lineno
-                result.ng(f"{line}行目：そうびが できていません。equip の中で super().equip(hero) を 呼ぼう", line)
+                result.ng(f"{line}行目：装備が できていません。equip の中で super().equip(hero) を 呼ぼう", line)
                 return result
             if Weapon.equip.__code__ not in seen:
                 result.ng("super().equip(hero) が 呼ばれていません", methods["equip"].lineno)
                 return result
-            result.ok(f"equip(hero) → 子の equip から super().equip で 親の equip も 動いた（こうげき 14 → {hero.attack}）")
+            result.ok(f"equip(hero) → 子の equip から super().equip で 親の equip も 動いた（攻撃 14 → {hero.attack}）")
         except Exception as error:
             runtime_ng(result, error)
             return result
@@ -971,7 +971,7 @@ class MagicSword(Weapon):
     def after_pass(self, game, result):
         if game.magic_sword is not None:
             game.magic_sword.__class__ = result.job_class
-            say("魔法剣を 新しいコードに 入れかえた！")
+            say("魔法剣を 新しいコードに 入れ替えた！")
 
     def action_label(self, game, result):
         return "魔法剣を 受けとる" if game.magic_sword is None else None
@@ -982,7 +982,7 @@ class MagicSword(Weapon):
         sword.equip(holder)
         game.magic_sword = sword
         game.magic_sword_holder = holder
-        say("ギルドで 魔法剣を きたえられるように なった！")
+        say("ギルドで 魔法剣を 鍛えられるように なった！")
 
     def pass_note(self, game):
         return "魔法剣を 受けとれます" if game.magic_sword is None else "魔法剣を 持っています"
@@ -1012,7 +1012,7 @@ def charms_in(bag, base=None):
 class CharmLesson(Lesson):
     def __init__(self):
         Lesson.__init__(self, "charms", "お守り Charm", "class 〇〇Charm(Charm)", "star.png",
-                        "ちがう効果の お守りを 3種類 作り、お守りぶくろで まとめて 発動させる。同じ呼び方で ちがう動き＝ポリモーフィズム。",
+                        "違う効果の お守りを 3種類 作り、お守りぶくろで まとめて 発動させる。同じ呼び方で 違う動き＝ポリモーフィズム。",
                         CHARM_ICONS)
         self.parent_tab = "Charm"
 
@@ -1024,11 +1024,11 @@ class CharmLesson(Lesson):
 #  お守りの試練：ポリモーフィズム
 # ==========================================
 #  ポリモーフィズム … 同じ メソッド名で 呼んでも、
-#    オブジェクトの クラスごとに ちがう動きを すること。
+#    オブジェクトの クラスごとに 違う動きを すること。
 #  お守りの親クラス Charm は 用意してあります
 #  （「クラスを見る」→ Charm）
 #     Charm(名前, アイコン)
-#     effect(self, allies, enemies) … ターンのはじめの効果
+#     effect(self, allies, enemies) … ターンの始めの効果
 #  1. Charm を継承した お守りを 3種類 以上 作り、
 #     それぞれ effect を オーバーライドする
 #       例：仲間の HP を回復／仲間の MP を回復／敵全体に 小ダメージ
@@ -1036,9 +1036,9 @@ class CharmLesson(Lesson):
 #       __init__(self) … お守りの オブジェクトを リストで 持つ
 #       activate_all(self, allies, enemies)
 #         … for で 全部の お守りの effect を 呼ぶ
-#         ※ if や isinstance で 種類を しらべない！
+#         ※ if や isinstance で 種類を 調べない！
 #           同じ 呼び方で 全部が それぞれ 動くのが ポリモーフィズム
-#  合格すると、戦闘の 毎ターンのはじめに お守りが 発動します。
+#  合格すると、戦闘の 毎ターンの始めに お守りが 発動します。
 #  右の アイコンを クリックすると、ファイル名を 入力できるよ。
 
 class HealCharm(Charm):
@@ -1054,8 +1054,8 @@ class CharmBag:
   for charm in self.charms:
       charm.effect(allies, enemies)    ← 呼び方は 1つだけ
   HealCharm なら 回復、ThunderCharm なら ダメージ … と、
-  オブジェクトの クラスによって 動きが かわる。
-  新しい お守りを 増やしても、activate_all は 書きなおさなくて いい！
+  オブジェクトの クラスによって 動きが 変わる。
+  新しい お守りを 増やしても、activate_all は 書き直さなくて いい！
 
 【使える道具】
   仲間.recover_hp(量) / 仲間.recover_mp(量) / 仲間.max_hp / 仲間.hp
@@ -1063,7 +1063,7 @@ class CharmBag:
   1ターンの上限：敵1体に 25 ダメージ、仲間1人に HP 20・MP 5 回復
   say("文章")           メッセージ欄に 出す
 
-【かたち（＿＿＿をうめよう）】
+【形（＿＿＿を埋めよう）】
 class HealCharm(Charm):
     def effect(self, allies, enemies):
         say(f"{self.name}が 光った！")
@@ -1098,11 +1098,11 @@ class CharmBag:
         import battle as battle_module
         return [
             ["ヒント", self.hint_lines(), None, "ヒント：お守り（ポリモーフィズム）"],
-            ["受けつぐもの", chain_summary("〇〇Charm", [Charm], [
+            ["受け継ぐもの", chain_summary("〇〇Charm", [Charm], [
                 "【この試練の ポイント】",
                 "  ・effect を オーバーライドする（親と 同じ引数 self, allies, enemies）",
-                "  ・CharmBag は 何も継承しない ふつうの クラス。お守りを「持つ」",
-            ]), None, "お守りが 受けつぐもの（自動で作った一覧）"],
+                "  ・CharmBag は 何も継承しない 普通の クラス。お守りを「持つ」",
+            ]), None, "お守りが 受け継ぐもの（自動で作った一覧）"],
             code_tab(Charm, "親クラス：effect を オーバーライドしよう"),
             code_tab(Character, "仲間・敵の もと：recover_hp・take_damage など"),
             code_tab(battle_module.Battle, "参考：ゲームの中の クラス（alive_enemies など）"),
@@ -1142,13 +1142,13 @@ class CharmBag:
         activate = methods["activate_all"]
         line = uses_type_check(activate)
         if line is not None:
-            result.ng(f"{line}行目：activate_all で お守りの 種類を しらべています。種類を しらべずに、"
+            result.ng(f"{line}行目：activate_all で お守りの 種類を 調べています。種類を 調べずに、"
                       "全部 同じ charm.effect(allies, enemies) で 呼ぼう（それが ポリモーフィズム）", line)
             return result
         if not has_for(activate) or not has_call(activate, "effect"):
             result.ng(f"{activate.lineno}行目：activate_all では for で 1つずつ 取り出して .effect(allies, enemies) を 呼ぼう", activate.lineno)
             return result
-        result.ok("activate_all は 種類を しらべずに for で effect を 呼んでいる")
+        result.ok("activate_all は 種類を 調べずに for で effect を 呼んでいる")
         log = QuietLog()
         try:
             space = run_code(source, {"Charm": Charm})
@@ -1169,7 +1169,7 @@ class CharmBag:
                 if type(charm).__name__ not in kinds:
                     kinds.append(type(charm).__name__)
             if len(kinds) < 3:
-                result.ng(f"お守りぶくろには ちがう種類の お守りを 3つ以上 入れよう（今 {len(kinds)}種類）", methods["__init__"].lineno)
+                result.ng(f"お守りぶくろには 違う種類の お守りを 3つ以上 入れよう（今 {len(kinds)}種類）", methods["__init__"].lineno)
                 return result
             result.ok(f"CharmBag は {len(charms)}個の お守りを 持っている（{len(kinds)}種類）")
             hero, allies, enemies = job_lab.make_test_world(Warrior, job_lab.JOBS[0])
@@ -1192,13 +1192,13 @@ class CharmBag:
                 result.ng(f"{activate.lineno}行目：activate_all で {'・'.join(missing)} の effect が 呼ばれていません", activate.lineno)
                 return result
             if snapshot(allies + enemies) == before:
-                result.ng("お守りを 発動しても、何も かわりませんでした。回復や ダメージを 入れよう", None)
+                result.ng("お守りを 発動しても、何も 変わりませんでした。回復や ダメージを 入れよう", None)
                 return result
             problem = try_charm_bag(bag, 25, 20, 5, set())
             if problem is not None:
                 result.ng(problem, None)
                 return result
-            result.ok(f"bag.activate_all(...) の 1回で、{'・'.join(kinds)} の ちがう effect が 動いた（ポリモーフィズム）")
+            result.ok(f"bag.activate_all(...) の 1回で、{'・'.join(kinds)} の 違う effect が 動いた（ポリモーフィズム）")
         except Exception as error:
             runtime_ng(result, error)
             return result
@@ -1211,7 +1211,7 @@ class CharmBag:
     def after_pass(self, game, result):
         if game.charm_bag_key == self.key:
             game.charm_bag = result.job_class()
-            say("お守りぶくろを 新しいコードに 入れかえた！")
+            say("お守りぶくろを 新しいコードに 入れ替えた！")
 
     def action_label(self, game, result):
         return "お守りを 持つ" if game.charm_bag is None else None
@@ -1229,7 +1229,7 @@ class CharmBag:
 class AbstractLesson(Lesson):
     def __init__(self):
         Lesson.__init__(self, "abstract_charms", "進化した お守り", "class AbstractCharm(ABC)", "star.png",
-                        "「かならず 書くこと」を 決めた 抽象クラスを 作り、書きわすれた お守りは 作れないように する。",
+                        "「必ず 書くこと」を 決めた 抽象クラスを 作り、書き忘れた お守りは 作れないように する。",
                         CHARM_ICONS)
         self.parent_tab = "Charm"
 
@@ -1240,16 +1240,16 @@ class AbstractLesson(Lesson):
         return '''# ==========================================
 #  進化した お守りの試練：抽象クラス
 # ==========================================
-#  試練4の Charm は、子クラスが effect を 書きわすれても
+#  試練4の Charm は、子クラスが effect を 書き忘れても
 #  エラーに ならず、何も起きない お守りが できてしまう。
 #  抽象クラス … そのままでは オブジェクトを 作れない クラス。
-#   「子クラスは これを かならず 書くこと」と 約束させる。
+#   「子クラスは これを 必ず 書くこと」と 約束させる。
 #  1. class AbstractCharm(ABC):
 #       __init__(self, name, icon) … self.name と self.icon
 #       @abstractmethod を つけた メソッドを 2つ（中身は pass）
-#         message(self)  … 発動のことば（文字列を返す）
+#         message(self)  … 発動の言葉（文字列を返す）
 #         effect(self, allies, enemies) … 効果
-#       activate(self, allies, enemies) … ふつうの メソッド
+#       activate(self, allies, enemies) … 普通の メソッド
 #         say で message() を 出してから、effect を 呼ぶ
 #  2. AbstractCharm を継承した お守りを 3種類 以上
 #       message と effect を 両方 書く
@@ -1272,14 +1272,14 @@ class AbstractCharm(ABC):
         return '''【抽象クラスとは】
   ABC を継承して、@abstractmethod を つけた メソッドを 持つ クラス。
     AbstractCharm("x", None)     ← エラー！ そのままでは 作れない
-  子クラスが message か effect を 書きわすれたときも、作るときに エラーになる。
-  → まちがいに すぐ 気づける。「かならず ある」と 安心して 呼べる。
+  子クラスが message か effect を 書き忘れたときも、作るときに エラーになる。
+  → 間違いに すぐ 気づける。「必ず ある」と 安心して 呼べる。
 
-【試練4の Charm との ちがい】
-  Charm         … effect を わすれても 作れる（何も起きない お守りに なる）
-  AbstractCharm … effect を わすれると 作れない
+【試練4の Charm との 違い】
+  Charm         … effect を 忘れても 作れる（何も起きない お守りに なる）
+  AbstractCharm … effect を 忘れると 作れない
 
-【かたち（＿＿＿をうめよう）】
+【形（＿＿＿を埋めよう）】
 from abc import ABC, abstractmethod
 
 
@@ -1322,7 +1322,7 @@ class CharmBag:
     def reference_tabs(self):
         return [
             ["ヒント", self.hint_lines(), None, "ヒント：進化した お守り（抽象クラス）"],
-            code_tab(Charm, "くらべてみよう：試練4の親クラス（effect を わすれても 作れる）"),
+            code_tab(Charm, "比べてみよう：試練4の親クラス（effect を 忘れても 作れる）"),
             code_tab(Character, "仲間・敵の もと：recover_hp・take_damage など"),
         ]
 
@@ -1381,7 +1381,7 @@ class CharmBag:
         activate_all = bag_methods["activate_all"]
         line = uses_type_check(activate_all)
         if line is not None:
-            result.ng(f"{line}行目：種類を しらべずに、全部 同じ charm.activate(allies, enemies) で 呼ぼう", line)
+            result.ng(f"{line}行目：種類を 調べずに、全部 同じ charm.activate(allies, enemies) で 呼ぼう", line)
             return result
         if not has_for(activate_all) or not has_call(activate_all, "activate"):
             result.ng(f"{activate_all.lineno}行目：activate_all では for で 1つずつ 取り出して .activate(allies, enemies) を 呼ぼう", activate_all.lineno)
@@ -1391,10 +1391,10 @@ class CharmBag:
             space = run_code(source, {})
             abstract = space["AbstractCharm"]
             forgot = type("ForgotCharm", (abstract,), {})   # 何も書いていない 子クラス
-            for cls, label in [(abstract, "AbstractCharm"), (forgot, "message・effect を 書きわすれた 子クラス")]:
+            for cls, label in [(abstract, "AbstractCharm"), (forgot, "message・effect を 書き忘れた 子クラス")]:
                 try:
                     run_limited(cls, "テスト", None)
-                    result.ng(f"{base.lineno}行目：{label}の オブジェクトが 作れてしまいました。@abstractmethod を たしかめよう", base.lineno)
+                    result.ng(f"{base.lineno}行目：{label}の オブジェクトが 作れてしまいました。@abstractmethod を 確かめよう", base.lineno)
                     return result
                 except TypeError as error:
                     if "abstract" not in str(error):
@@ -1414,7 +1414,7 @@ class CharmBag:
                     kinds.append(type(charm).__name__)
             if len(kinds) < 3:
                 line = bag_methods["__init__"].lineno
-                result.ng(f"{line}行目：お守りぶくろの リストに、ちがう種類の お守りを 3つ以上 入れよう（今 {len(kinds)}種類）", line)
+                result.ng(f"{line}行目：お守りぶくろの リストに、違う種類の お守りを 3つ以上 入れよう（今 {len(kinds)}種類）", line)
                 return result
             for charm in charms:
                 text = run_limited(charm.message)
@@ -1426,7 +1426,7 @@ class CharmBag:
             problem = try_charm_bag(bag, 35, 25, 6, seen)
             for charm in charms:
                 if real_code(type(charm).effect) not in seen:
-                    result.ng(f"{type(charm).__name__} の effect が 呼ばれていません。activate の 中を たしかめよう", activate.lineno)
+                    result.ng(f"{type(charm).__name__} の effect が 呼ばれていません。activate の 中を 確かめよう", activate.lineno)
                     return result
             if problem is not None:
                 result.ng(problem, None)
@@ -1444,7 +1444,7 @@ class CharmBag:
     def after_pass(self, game, result):
         if game.charm_bag_key == self.key:
             game.charm_bag = result.job_class()
-            say("お守りぶくろを 新しいコードに 入れかえた！")
+            say("お守りぶくろを 新しいコードに 入れ替えた！")
 
     def action_label(self, game, result):
         return "お守りを 進化" if game.charm_bag_key != self.key else None
@@ -1474,7 +1474,7 @@ class DecoratorLesson(Lesson):
 #  必殺技の試練：デコレーター
 # ==========================================
 #  デコレーター … 関数や メソッドの 上に @名前 と 書いて、
-#    中身を 書きかえずに 働きを つけ足す しくみ。
+#    中身を 書き換えずに 働きを つけ足す 仕組み。
 #  1. 自分の デコレーターを 作る（クラスの外に 書く）
 #       def announce(func):
 #         ・中で def wrapper(self, user, enemies): を 作る
@@ -1489,7 +1489,7 @@ class DecoratorLesson(Lesson):
 #         … 0 から 100 の 間に おさめて 入れる
 #       @property の ready(self) … 100 以上なら True
 #       @announce を つけた strike(self, user, enemies)
-#         … user.hit(敵, 倍率) で 敵 全体を こうげき
+#         … user.hit(敵, 倍率) で 敵 全体を 攻撃
 #           （倍率は 敵1体に あわせて 3.5 まで）
 #  合格すると、行動するたびに ゲージが たまり、100 になると
 #  戦闘に「必殺技」ボタンが 出ます。
@@ -1507,9 +1507,9 @@ class Ultimate:
   @announce
   def strike(self, user, enemies): …
   は、strike = announce(strike) と 同じ意味。
-  announce は「もとの関数 func」を もらって、
-  「演出 ＋ もとの関数」の 新しい関数 wrapper を 返す。
-  → strike の 中身を 書きかえずに、演出を つけ足せる！
+  announce は「元の関数 func」を もらって、
+  「演出 ＋ 元の関数」の 新しい関数 wrapper を 返す。
+  → strike の 中身を 書き換えずに、演出を つけ足せる！
 
 【@property とは】 Python が 用意している デコレーター
   メソッドを、かっこ なしで 変数のように 読めるように する。
@@ -1518,7 +1518,7 @@ class Ultimate:
     技.ready          ← setter が ないので 読むだけ
   試練3の ゲッター level() より すっきり 書けて、カプセル化も できる。
 
-【かたち（＿＿＿をうめよう）】
+【形（＿＿＿を埋めよう）】
 def announce(func):
     def wrapper(self, user, enemies):
         say(f"{user.name}の 必殺技！ {self.name}！！")
@@ -1548,9 +1548,9 @@ class Ultimate:
         for enemy in enemies:
             user.hit(enemy, ＿＿＿)
 
-【もっと くわしく】
+【もっと 詳しく】
   wrapper(*args) と 書くと、引数が いくつの 関数にも 使える デコレーターに なる。
-  試練5の @abstractmethod も デコレーターの なかま。
+  試練5の @abstractmethod も デコレーターの 仲間。
 '''.split("\n")
 
     def reference_tabs(self):
@@ -1641,10 +1641,10 @@ class Ultimate:
             run_limited(cls.strike, ultimate, hero, enemies, seen=seen)
             if real_code(cls.__dict__["strike"]) not in seen:
                 line = functions["announce"].lineno
-                result.ng(f"{line}行目：wrapper の中で もとの 関数 func(self, user, enemies) を 呼ぼう", line)
+                result.ng(f"{line}行目：wrapper の中で 元の 関数 func(self, user, enemies) を 呼ぼう", line)
                 return result
             if [enemy.hp for enemy in enemies] == hp:
-                result.ng(f"{strike.lineno}行目：strike で 敵に ダメージを あたえよう（user.hit(敵, 倍率)）", strike.lineno)
+                result.ng(f"{strike.lineno}行目：strike で 敵に ダメージを 与えよう（user.hit(敵, 倍率)）", strike.lineno)
                 return result
             if len(messages.LOG) == before:
                 result.ng("say で 演出を 出そう", functions["announce"].lineno)
@@ -1658,9 +1658,9 @@ class Ultimate:
             for level in [1, 10]:
                 rate = job_lab.measure(Warrior, job, level, action)[0]
                 if rate > 3.5 * job_lab.TOLERANCE:
-                    result.ng(f"{strike.lineno}行目：必殺技が 強すぎます（こうげき力の 約{rate:.1f}倍）。敵1体に あわせて 3.5倍 までに しよう", strike.lineno)
+                    result.ng(f"{strike.lineno}行目：必殺技が 強すぎます（攻撃力の 約{rate:.1f}倍）。敵1体に あわせて 3.5倍 までに しよう", strike.lineno)
                     return result
-            result.ok("strike(...) → wrapper の 演出 → もとの strike の 順に 動いた（デコレーター）")
+            result.ok("strike(...) → wrapper の 演出 → 元の strike の 順に 動いた（デコレーター）")
         except Exception as error:
             runtime_ng(result, error)
             return result
@@ -1673,17 +1673,17 @@ class Ultimate:
     def after_pass(self, game, result):
         if game.ultimate is not None:
             game.ultimate = result.job_class()
-            say("必殺技を 新しいコードに 入れかえた！")
+            say("必殺技を 新しいコードに 入れ替えた！")
 
     def action_label(self, game, result):
-        return "必殺技を おぼえる" if game.ultimate is None else None
+        return "必殺技を 覚える" if game.ultimate is None else None
 
     def act(self, game, scene, result):
         game.ultimate = result.job_class()
-        say(f"必殺技「{game.ultimate.name}」を おぼえた！ 行動すると ゲージが たまる。")
+        say(f"必殺技「{game.ultimate.name}」を 覚えた！ 行動すると ゲージが たまる。")
 
     def pass_note(self, game):
-        return "必殺技を おぼえられます" if game.ultimate is None else "必殺技を おぼえています"
+        return "必殺技を 覚えられます" if game.ultimate is None else "必殺技を 覚えています"
 
 
 # ---------- 試練7：チャレンジ（闘技場） ----------
@@ -1696,7 +1696,7 @@ LIMITS = {"hp": 400, "attack": 40, "defense": 25, "speed": 30}
 class ArenaLesson(Lesson):
     def __init__(self):
         Lesson.__init__(self, "arena_final", "闘技場 Arena", "ArenaMonster(Monster, ABC)", "golem.png",
-                        "まものの クラスを 設計して、自分だけの 闘技場を 作る。いままでの 試練 1〜6 で 習ったことを ぜんぶ 使う。",
+                        "魔物の クラスを 設計して、自分だけの 闘技場を 作る。今までの 試練 1〜6 で 習ったことを 全部 使う。",
                         MONSTER_IMAGES)
         self.parent_tab = "Monster"
 
@@ -1705,36 +1705,36 @@ class ArenaLesson(Lesson):
 
     def template(self):
         return '''# ==========================================
-#  チャレンジ：闘技場の まものを 設計しよう
-#   いままでの 試練 1〜6 で 習ったことを ぜんぶ 使う
+#  チャレンジ：闘技場の 魔物を 設計しよう
+#   今までの 試練 1〜6 で 習ったことを 全部 使う
 # ==========================================
 #  0. def announce(func): … 自分の デコレーター
 #       wrapper(self, members) で 演出 → func(self, members)
 #  1. class ArenaMonster(Monster, ABC):  ← 抽象クラス
 #       __init__(self, name, image, hp, attack, defense, speed, rank)
 #         ・super().__init__(name, image, hp, 0, attack,
-#                            defense, speed, けいけんち, お金)
-#           けいけんち・お金は rank から 計算（例：rank * 10）
+#                            defense, speed, 経験値, お金)
+#           経験値・お金は rank から 計算（例：rank * 10）
 #         ・self.set_skill(名前, 倍率, 確率, 全体なら True)
-#         ・いかり を 非公開の変数 self.__rage = 0 で 持つ
-#       @property の rage(self) … いかりを返す
-#       add_rage(self, amount) … いかりを ふやす
+#         ・怒り を 非公開の変数 self.__rage = 0 で 持つ
+#       @property の rage(self) … 怒りを返す
+#       add_rage(self, amount) … 怒りを 増やす
 #                                （0 から 100 の 間）
 #       take_damage(self, damage) を オーバーライド
 #         ・dealt = super().take_damage(damage) の あとで
-#           いかりを ふやして、dealt を return
+#           怒りを 増やして、dealt を return
 #       @abstractmethod の special(self, members) … 必殺技
 #       act(self, members) を オーバーライド
-#         ・いかりが たまったら self.special(members)、
+#         ・怒りが たまったら self.special(members)、
 #           そうでなければ super().act(members)
-#  2. ArenaMonster を継承した まものを 2種類 以上
+#  2. ArenaMonster を継承した 魔物を 2種類 以上
 #       special を 書く（どれか1つには @announce を つける）
-#  3. class Arena:  （まものを「持つ」＝ コンポジション）
-#       __init__(self) … ちがう種類の まものを 2〜4体 作り、
+#  3. class Arena:  （魔物を「持つ」＝ コンポジション）
+#       __init__(self) … 違う種類の 魔物を 2〜4体 作り、
 #                         非公開の リスト self.__monsters に 入れる
-#       monsters(self) … まものの リストを返す
+#       monsters(self) … 魔物の リストを返す
 #       title(self)    … 闘技場の 名前を返す
-#  強さの上限：HP 400・こうげき 40・ぼうぎょ 25・すばやさ 30
+#  強さの上限：HP 400・攻撃 40・防御 25・素早さ 30
 #  右の 画像を クリックすると、ファイル名を 入力できるよ。
 
 from abc import ABC, abstractmethod
@@ -1752,19 +1752,19 @@ class ArenaMonster(Monster, ABC):
         return '''【この チャレンジで 使うもの】
   継承・super   … ArenaMonster(Monster, ABC)、super().__init__(…) など
   カプセル化   … self.__rage、self.__monsters
-  オーバーライド … take_damage・act を 書きなおす
-  ポリモーフィズム … どの まものにも 同じ m.act(仲間) → ちがう special が 動く
-  抽象クラス   … @abstractmethod の special を 子クラスに かならず 書かせる
+  オーバーライド … take_damage・act を 書き直す
+  ポリモーフィズム … どの 魔物にも 同じ m.act(仲間) → 違う special が 動く
+  抽象クラス   … @abstractmethod の special を 子クラスに 必ず 書かせる
   デコレーター … @property の rage、自分で作った @announce
-  コンポジション … Arena が まものたちを「持つ」（継承ではない）
+  コンポジション … Arena が 魔物たちを「持つ」（継承ではない）
 
 【(Monster, ABC) とは】
-  親を 2つ 書いている。Monster の 力を 受けつぎながら、抽象クラスにも なる。
+  親を 2つ 書いている。Monster の 力を 受け継ぎながら、抽象クラスにも なる。
 
-【かたち（＿＿＿をうめよう）】
+【形（＿＿＿を埋めよう）】
 def announce(func):
     def wrapper(self, members):
-        say(f"――― {self.name}の いかりが ばくはつ！ ―――")
+        say(f"――― {self.name}の 怒りが 爆発！ ―――")
         func(self, members)
     return wrapper
 
@@ -1823,11 +1823,11 @@ class Arena:
     def reference_tabs(self):
         return [
             ["ヒント", self.hint_lines(), None, "ヒント：闘技場（チャレンジ）"],
-            ["受けつぐもの", chain_summary("ArenaMonster", [Character, Monster], [
+            ["受け継ぐもの", chain_summary("ArenaMonster", [Character, Monster], [
                 "【この試練の ポイント】",
                 "  ・take_damage は Character に、act は Monster に ある（オーバーライドできる）",
-                "  ・Arena は 何も継承しない。まものを リストで「持つ」",
-            ]), None, "ArenaMonster が 受けつぐもの（自動で作った一覧）"],
+                "  ・Arena は 何も継承しない。魔物を リストで「持つ」",
+            ]), None, "ArenaMonster が 受け継ぐもの（自動で作った一覧）"],
             code_tab(Character, "親の親クラス：take_damage・hit は ここ"),
             code_tab(Monster, "親クラス：set_skill・act は ここ"),
             code_tab(Boss, "見本：Monster を継承した ボス"),
@@ -1863,7 +1863,7 @@ class Arena:
             result.ng(f"{init.lineno}行目：super().__init__(...) で 親（Character）の __init__ を 呼ぼう", init.lineno)
             return result
         if len(private_assigns(init)) == 0:
-            result.ng(f"{init.lineno}行目：いかりを 非公開の変数 self.__rage に しよう", init.lineno)
+            result.ng(f"{init.lineno}行目：怒りを 非公開の変数 self.__rage に しよう", init.lineno)
             return result
         for name, count, form in [("rage", 1, "rage(self)"), ("add_rage", 2, "add_rage(self, amount)"),
                                   ("take_damage", 2, "take_damage(self, damage)"),
@@ -1885,7 +1885,7 @@ class Arena:
                 return result
         if not has_call(methods["act"], "special") or not calls_super(methods["act"], "act"):
             line = methods["act"].lineno
-            result.ng(f"{line}行目：act では、いかりが たまったら self.special(members)、そうでなければ super().act(members) を 呼ぼう", line)
+            result.ng(f"{line}行目：act では、怒りが たまったら self.special(members)、そうでなければ super().act(members) を 呼ぼう", line)
             return result
         result.ok("ArenaMonster：super・非公開の変数・@property・@abstractmethod・オーバーライド")
         kinds = []
@@ -1901,15 +1901,15 @@ class Arena:
                 if "announce" in decorators_of(sub_methods["special"]):
                     announced = True
         if len(kinds) < 2:
-            result.ng(f"ArenaMonster を継承して special を 書いた まものを 2種類 作ろう（今 {len(kinds)}種類）", None)
+            result.ng(f"ArenaMonster を継承して special を 書いた 魔物を 2種類 作ろう（今 {len(kinds)}種類）", None)
             return result
         if not announced:
             line = methods_of(classes[kinds[0]])["special"].lineno
             result.ng(f"{line}行目：どれか1つの special の すぐ上に @announce を つけよう", line)
             return result
-        result.ok(f"special を 書いた まもの {len(kinds)}種類（{'・'.join(kinds)}）と @announce")
+        result.ok(f"special を 書いた 魔物 {len(kinds)}種類（{'・'.join(kinds)}）と @announce")
         if "Arena" not in classes:
-            result.ng("class Arena: を 作ろう（まものたちを 持つ クラス）", None)
+            result.ng("class Arena: を 作ろう（魔物たちを 持つ クラス）", None)
             return result
         arena_node = classes["Arena"]
         arena_methods = methods_of(arena_node)
@@ -1919,9 +1919,9 @@ class Arena:
                 return result
         if len(private_assigns(arena_methods["__init__"])) == 0:
             line = arena_methods["__init__"].lineno
-            result.ng(f"{line}行目：まものの リストは 非公開の変数 self.__monsters に しよう", line)
+            result.ng(f"{line}行目：魔物の リストは 非公開の変数 self.__monsters に しよう", line)
             return result
-        result.ok("Arena：まものの リストを 非公開で 持つ（コンポジション＋カプセル化）")
+        result.ok("Arena：魔物の リストを 非公開で 持つ（コンポジション＋カプセル化）")
         log = QuietLog()
         try:
             space = run_code(source, {"Monster": Monster})
@@ -1933,15 +1933,15 @@ class Arena:
                 return result
             monsters = run_limited(arena.monsters)
             if type(monsters) != list or not (2 <= len(monsters) <= 4):
-                result.ng(f"{arena_methods['monsters'].lineno}行目：monsters() は まもの 2〜4体の リストを return しよう", arena_methods["monsters"].lineno)
+                result.ng(f"{arena_methods['monsters'].lineno}行目：monsters() は 魔物 2〜4体の リストを return しよう", arena_methods["monsters"].lineno)
                 return result
             types = []
             for monster in monsters:
                 if not isinstance(monster, space["ArenaMonster"]):
-                    result.ng("Arena の まものは ArenaMonster の 子クラスの オブジェクトに しよう", arena_methods["__init__"].lineno)
+                    result.ng("Arena の 魔物は ArenaMonster の 子クラスの オブジェクトに しよう", arena_methods["__init__"].lineno)
                     return result
                 if not hasattr(monster, "name") or not hasattr(monster, "hp"):
-                    result.ng(f"{init.lineno}行目：まものに name・hp が ありません。super().__init__ に 引数を 正しく わたそう", init.lineno)
+                    result.ng(f"{init.lineno}行目：魔物に name・hp が ありません。super().__init__ に 引数を 正しく わたそう", init.lineno)
                     return result
                 if not image_exists(monster.image):
                     result.ng(f"{monster.name}の 画像「{monster.image}」が 見つかりません。右の 画像を クリックして 入力しよう", arena_methods["__init__"].lineno)
@@ -1957,7 +1957,7 @@ class Arena:
                 if type(monster).__name__ not in types:
                     types.append(type(monster).__name__)
             if len(types) < 2:
-                result.ng(f"{arena_methods['__init__'].lineno}行目：ちがう種類の まものを 2種類 以上 入れよう", arena_methods["__init__"].lineno)
+                result.ng(f"{arena_methods['__init__'].lineno}行目：違う種類の 魔物を 2種類 以上 入れよう", arena_methods["__init__"].lineno)
                 return result
             if len(private_keys(arena, "Arena")) == 0:
                 result.ng("Arena に 非公開の変数（self.__monsters）が ありません", arena_methods["__init__"].lineno)
@@ -1965,7 +1965,7 @@ class Arena:
             result.ok(f"Arena().monsters() → {'・'.join(m.name for m in monsters)}（{title}）")
             monster = monsters[0]
             if run_limited(getattr, monster, "rage") != 0:
-                result.ng(f"{methods['rage'].lineno}行目：最初の いかり（rage）は 0 に しよう", methods["rage"].lineno)
+                result.ng(f"{methods['rage'].lineno}行目：最初の 怒り（rage）は 0 に しよう", methods["rage"].lineno)
                 return result
             hp = monster.hp
             dealt = run_limited(monster.take_damage, 10)
@@ -1974,13 +1974,13 @@ class Arena:
                 result.ng(f"{line}行目：take_damage は super().take_damage(damage) の 結果を return しよう", line)
                 return result
             if run_limited(getattr, monster, "rage") <= 0:
-                result.ng(f"{line}行目：ダメージを 受けたら いかりを ふやそう（self.add_rage(…)）", line)
+                result.ng(f"{line}行目：ダメージを 受けたら 怒りを 増やそう（self.add_rage(…)）", line)
                 return result
             run_limited(monster.add_rage, 1000)
             if run_limited(getattr, monster, "rage") > 100:
-                result.ng(f"{methods['add_rage'].lineno}行目：いかりが 100 を こえました（{monster.rage}）。100 までに おさめよう", methods["add_rage"].lineno)
+                result.ng(f"{methods['add_rage'].lineno}行目：怒りが 100 を こえました（{monster.rage}）。100 までに おさめよう", methods["add_rage"].lineno)
                 return result
-            result.ok("take_damage → 親の 処理（super）の あとで いかりが ふえる。いかりは 100 まで")
+            result.ok("take_damage → 親の 処理（super）の あとで 怒りが 増える。怒りは 100 まで")
             arena = run_limited(arena_class)
             heroes = []
             for i in range(3):
@@ -1993,10 +1993,10 @@ class Arena:
                         run_limited(monster.act, heroes, seen=seen)
                         run_limited(monster.take_damage, 4)
             if snapshot(heroes) == before:
-                result.ng("10ターン 戦っても 仲間が ダメージを 受けませんでした。act や special で こうげきしよう", None)
+                result.ng("10ターン 戦っても 仲間が ダメージを 受けませんでした。act や special で 攻撃しよう", None)
                 return result
             for monster in run_limited(run_limited(arena_class).monsters):
-                for i in range(5):     # いかりを 100 に して 行動させると、special が 動くはず
+                for i in range(5):     # 怒りを 100 に して 行動させると、special が 動くはず
                     run_limited(monster.add_rage, 100)
                     run_limited(monster.act, heroes, seen=seen)
             missing = []
@@ -2004,9 +2004,9 @@ class Arena:
                 if name in types and real_code(space[name].__dict__["special"]) not in seen:
                     missing.append(name)
             if len(missing) > 0:
-                result.ng(f"いかりが 100 でも {'・'.join(missing)} の special が 動きませんでした。act の if を たしかめよう", methods["act"].lineno)
+                result.ng(f"怒りが 100 でも {'・'.join(missing)} の special が 動きませんでした。act の if を 確かめよう", methods["act"].lineno)
                 return result
-            result.ok(f"どの まものにも 同じ m.act(仲間) で、{'・'.join(t for t in types if t in kinds)} の ちがう special が 動いた（ポリモーフィズム）")
+            result.ok(f"どの 魔物にも 同じ m.act(仲間) で、{'・'.join(t for t in types if t in kinds)} の 違う special が 動いた（ポリモーフィズム）")
         except Exception as error:
             runtime_ng(result, error)
             return result
@@ -2058,20 +2058,20 @@ def make_stages():
         jobs.append(JobLesson(job))
     promotions = [
         PromotionLesson("promote_warrior", Warrior, "Swordmaster", "剣聖", "allen.png", "アレン", (60, 10, 14, 9, 8),
-                        "2回こうげき など。"),
+                        "2回攻撃 など。"),
         PromotionLesson("promote_mage", Mage, "Sage", "賢者", "mina.png", "ミナ", (38, 30, 7, 5, 11),
-                        "こうげきで MPを 回復 など。"),
+                        "攻撃で MPを 回復 など。"),
         PromotionLesson("promote_priest", Priest, "Bishop", "大司教", "sera.png", "セラ", (46, 24, 9, 7, 7),
-                        "こうげきで 仲間を 回復 など。"),
+                        "攻撃で 仲間を 回復 など。"),
     ]
     return [
-        Stage(1, "仲間づくり", "継承", "Hero を継承して、5つの職業の 仲間を ぜんぶ つくる", jobs, True),
-        Stage(2, "転職の試練", "オーバーライド", "職業クラスを 継承して、メソッドを 書きなおす（どれか1人）", promotions, False),
+        Stage(1, "仲間づくり", "継承", "Hero を継承して、5つの職業の 仲間を 全部 作る", jobs, True),
+        Stage(2, "転職の試練", "オーバーライド", "職業クラスを 継承して、メソッドを 書き直す（どれか1人）", promotions, False),
         Stage(3, "魔法剣の試練", "カプセル化＋継承", "super() と 非公開の変数で、守られた 魔法剣を 作る", [SwordLesson()], True),
-        Stage(4, "お守りの試練", "ポリモーフィズム", "同じ effect() で ちがう効果の お守りを まとめて 発動する", [CharmLesson()], True),
-        Stage(5, "進化した お守りの試練", "抽象クラス", "@abstractmethod で、書きわすれを ふせぐ お守りを 設計する", [AbstractLesson()], True),
+        Stage(4, "お守りの試練", "ポリモーフィズム", "同じ effect() で 違う効果の お守りを まとめて 発動する", [CharmLesson()], True),
+        Stage(5, "進化した お守りの試練", "抽象クラス", "@abstractmethod で、書き忘れを 防ぐ お守りを 設計する", [AbstractLesson()], True),
         Stage(6, "必殺技の試練", "デコレーター", "@property と 自分で作った @デコレーターで 必殺技を 作る", [DecoratorLesson()], True),
-        Stage(7, "闘技場チャレンジ", "オブジェクト指向 総まとめ", "まものを 設計して 自分の 闘技場を 作り、戦う", [ArenaLesson()], True),
+        Stage(7, "闘技場チャレンジ", "オブジェクト指向 総まとめ", "魔物を 設計して 自分の 闘技場を 作り、戦う", [ArenaLesson()], True),
     ]
 
 

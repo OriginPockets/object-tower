@@ -1,6 +1,6 @@
 # ==============================================
 # battle.py  1回の戦闘のデータ（グラフィック版）
-#   画面の動き（だれの番か・クリック）は scenes.py の BattleScene が担当します。
+#   画面の動き（誰の番か・クリック）は scenes.py の BattleScene が担当します。
 #   ここには「戦闘のルール」だけを書いています。
 # ==============================================
 import random
@@ -12,9 +12,9 @@ class Battle:
     def __init__(self, party, enemies, can_escape):
         self.party = party            # Party のインスタンス
         self.enemies = enemies        # Monster のインスタンスのリスト
-        self.can_escape = can_escape  # にげられる戦闘なら True
+        self.can_escape = can_escape  # 逃げられる戦闘なら True
         self.turn = 1
-        self.start_stats = []         # 戦闘が はじまったときの [キャラ, こうげき, ぼうぎょ, すばやさ]
+        self.start_stats = []         # 戦闘が 始まったときの [キャラ, 攻撃, 防御, 素早さ]
         for character in party.members + enemies:
             self.start_stats.append([character, character.attack, character.defense, character.speed])
 
@@ -26,7 +26,7 @@ class Battle:
         return alive
 
     def limit_stats(self):
-        """とくぎで 上げ下げした 能力は、はじめの値の プラスマイナス 30% まで"""
+        """特技で 上げ下げした 能力は、はじめの値の プラスマイナス 30% まで"""
         for row in self.start_stats:
             character = row[0]
             character.attack = self.limited(character.attack, row[1])
@@ -38,7 +38,7 @@ class Battle:
         return max(start - width, min(start + width, value))
 
     def restore_stats(self):
-        """戦闘が おわったら、仲間の 能力を もとに もどす（レベルアップの前に 呼ぶ）"""
+        """戦闘が 終わったら、仲間の 能力を 元に 戻す（レベルアップの前に 呼ぶ）"""
         for row in self.start_stats:
             row[0].attack = row[1]
             row[0].defense = row[2]
@@ -51,9 +51,9 @@ class Battle:
         return self.party.is_wiped_out()
 
     def try_escape(self):
-        """にげる。すばやさが高いほど成功しやすい"""
+        """逃げる。素早さが高いほど成功しやすい"""
         if not self.can_escape:
-            say("この戦いからは にげられない！")
+            say("この戦いからは 逃げられない！")
             return False
         my_speed = 0
         for member in self.party.alive_members():
@@ -63,22 +63,22 @@ class Battle:
         for enemy in self.alive_enemies():
             enemy_speed = enemy_speed + enemy.speed
         enemy_speed = enemy_speed // len(self.alive_enemies())
-        say("みんなは にげだした！")
+        say("みんなは 逃げだした！")
         if random.randint(1, 100) <= 50 + (my_speed - enemy_speed) * 5:
-            say("うまく にげきれた！")
+            say("うまく 逃げきれた！")
             return True
-        say("しかし まわりこまれてしまった！")
+        say("しかし 回り込まれてしまった！")
         return False
 
     def give_reward(self):
-        """勝ったときのごほうび"""
+        """勝ったときのご褒美"""
         self.restore_stats()
         total_exp = 0
         total_gold = 0
         for enemy in self.enemies:
             total_exp = total_exp + enemy.exp
             total_gold = total_gold + enemy.gold
-        say("まものたちを やっつけた！")
+        say("魔物たちを やっつけた！")
         self.party.gain_reward(total_exp, total_gold)
         for member in self.party.members:
             member.guarding = False
