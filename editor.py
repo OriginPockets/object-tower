@@ -280,7 +280,9 @@ class TextEditor:
             elif event.key == pygame.K_DELETE:
                 self.delete()
             elif event.key == pygame.K_TAB:
-                if not self.next_hole():
+                # 何も 書いていない行では 字下げ。それ以外は つぎの 穴へ
+                blank = self.lines[self.row].strip() == ""
+                if blank or not self.next_hole():
                     self.insert(" " * (4 - self.col % 4))
             elif event.key == pygame.K_LEFT:
                 self.move(0, -1)

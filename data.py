@@ -35,8 +35,8 @@ KUSARI_KATABIRA = Armor("くさりかたびら", "kusari_katabira.png", 220, 13,
 BOSS_HP = 600          # 3人で 戦うときの HP
 BOSS_HP_MEMBER = 400   # 仲間が 1人 ふえるごとに ふえる HP
 BOSS_HP_REWARD = 250   # 試練のごほうび 1つごとに ふえる HP
-BOSS_HP_LEVEL = 110    # レベルが 6 より 1 高いごとに ふえる HP
-BOSS_ATTACK = 34       # こうげき力
+BOSS_HP_LEVEL = 130    # レベルが 6 より 1 高いごとに ふえる HP
+BOSS_ATTACK = 41       # こうげき力
 
 
 # ---------------- 味方 ----------------
@@ -71,14 +71,14 @@ def make_town():
 # ---------------- ダンジョン ----------------
 def make_dungeon():
     floors = [
-        Floor("1階", 8, 40, 15, "水晶の広間。スライムが 階段を 守っている。", "bg_tower_lower.jpg"),
-        Floor("2階", 10, 45, 15, "鈴の回廊。封印は 4人で開く。スキルアップの 試練1で 仲間を作ろう。", "bg_tower_lower.jpg"),
-        Floor("3階", 8, 40, 15, "鍵の関所。ゴブリンが 上への道を 守っている。", "bg_tower_middle.jpg"),
-        Floor("4階", 8, 42, 15, "灯茸の庭。ふしぎなキノコが ほのかに 光る。", "bg_tower_middle.jpg"),
-        Floor("5階", 9, 44, 15, "月の回廊。がいこつけんしの 足音が ひびく。", "bg_tower_middle.jpg"),
-        Floor("6階", 9, 46, 15, "炉心の間。ゴーレムが 空への階段を 守る。", "bg_tower_upper.jpg"),
-        Floor("7階", 10, 48, 15, "星蝕の祭壇。魔導師の 魔力が うずまく。", "bg_tower_upper.jpg"),
-        Floor("8階・最上階", 1, 0, 0, "ついに最上階へ。闇の王ゾルガとの 決戦だ。", "bg_lair.jpg"),
+        Floor("1階", 8, 40, 15, "水晶の広間。スライムが 階段を 守っている。", "bg_stairs_lower.jpg", "bg_hall_lower.jpg"),
+        Floor("2階", 10, 45, 15, "鈴の回廊。封印は 4人で開く。スキルアップの 試練1で 仲間を作ろう。", "bg_stairs_lower.jpg", "bg_hall_lower.jpg"),
+        Floor("3階", 8, 40, 15, "鍵の関所。ゴブリンが 上への道を 守っている。", "bg_stairs_middle.jpg", "bg_hall_middle.jpg"),
+        Floor("4階", 8, 42, 15, "灯茸の庭。ふしぎなキノコが ほのかに 光る。", "bg_stairs_middle.jpg", "bg_hall_middle.jpg"),
+        Floor("5階", 9, 44, 15, "月の回廊。がいこつけんしの 足音が ひびく。", "bg_stairs_middle.jpg", "bg_hall_middle.jpg"),
+        Floor("6階", 9, 46, 15, "炉心の間。ゴーレムが 空への階段を 守る。", "bg_stairs_upper.jpg", "bg_hall_upper.jpg"),
+        Floor("7階", 10, 48, 15, "星蝕の祭壇。魔導師の 魔力が うずまく。", "bg_stairs_upper.jpg", "bg_hall_upper.jpg"),
+        Floor("8階・最上階", 1, 0, 0, "ついに最上階へ。闇の王ゾルガとの 決戦だ。", "bg_lair.jpg", "bg_hall_top.jpg"),
     ]
     return Dungeon("オブジェクトの塔", floors)
 
@@ -133,9 +133,9 @@ def make_floor_guardian(floor_index):
         ("鈴翼のコウモリ", 550, 28, 7, 14, 38, 40, "反響する超音波", 0.6, 30, True),
         ("鍵番ゴブリン", 580, 26, 10, 10, 45, 55, "大鍵おろし", 1.5, 35, False),
         ("灯火茸の長老", 700, 28, 9, 8, 55, 65, "灯胞子の雨", 0.75, 48, True),
-        ("欠け月の骨騎士", 800, 31, 13, 15, 65, 80, "月牙斬り", 1.45, 35, False),
-        ("炉心のゴーレム", 900, 32, 21, 4, 80, 95, "炉割りの震動", 0.76, 38, True),
-        ("蝕星の魔導師", 1050, 34, 14, 16, 100, 115, "星蝕の環", 0.82, 43, True),
+        ("欠け月の骨騎士", 900, 33, 13, 15, 65, 80, "月牙斬り", 1.45, 35, False),
+        ("炉心のゴーレム", 1080, 36, 21, 4, 80, 95, "炉割りの震動", 0.76, 38, True),
+        ("蝕星の魔導師", 1500, 46, 14, 16, 100, 115, "星蝕の環", 0.82, 43, True),
     ]
     lines = [
         ("ぷるるっ！", "水晶が くだけた！", "ぽよ……。階段は ゆずるよ。"),
@@ -170,7 +170,8 @@ def make_boss(party_size, reward_count, level):
 
 
 def make_enemies(floor_index):
-    """1階はスライムだけ。上の階へ進むたびに 中ボスの元になった敵が加わる。"""
+    """階に合わせて、敵のグループ（リスト）を作る。
+    その階の敵・1つ下の階の敵・つぎの階の敵の 3種類から えらぶので、上の階へ進むと 入れかわる。"""
     makers = [make_slime, make_bat, make_goblin, make_mushroom,
               make_skeleton, make_golem, make_dark_mage]
     count = random.randint(1, 3)
@@ -178,7 +179,7 @@ def make_enemies(floor_index):
     enemies = []
     for i in range(count):
         mark = marks[i] if count > 1 else ""
-        maker = random.choice(makers[:floor_index + 1])
+        maker = random.choice(makers[max(0, floor_index - 1):floor_index + 2])
         enemies.append(maker(mark))
     return enemies
 

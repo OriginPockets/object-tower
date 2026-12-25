@@ -2,7 +2,12 @@
 # blanks.py  コーディングの試練の「穴うめ」のひな形（先生用）
 #
 #   ＿1＿ ＿2＿ … が 穴。HINTS の 同じ番号の 説明が、画面の下に 出る。
-#   guided(lesson) … 穴うめの文章 / hint(lesson, number) … 穴の説明
+#   guided(lesson, level) … 穴うめの文章 / hint(lesson, level, number) … 穴の説明
+#
+#   進むほど 自分で 書く量が ふえる：
+#     試練1    1人目 ことば → 2人目 1行ずつ → 3人目 メソッドごと → 4人目から ぜんぶ
+#     試練2〜6 1行ずつ → メソッドごと → クラスごと と 穴が 大きくなる
+#     試練7    ぜんぶ 自分で 書く（穴うめは なし）
 #
 #   問題を かえたいときは、下の 文章の 穴と、説明の リストを 直す。
 #   （説明は 穴1、穴2 … の 順番に ならべる）
@@ -48,7 +53,8 @@ JOB_BODY_HINTS = {
 }
 
 
-def job_text(job):
+def job_words(job):
+    """1人目：ことばを うめる"""
     sample, mine = JOBS[job.key]
     return f'''# {job.job_name}の クラスを つくろう！（継承）
 #  ＿ の 穴を うめると 完成。Tab キーで つぎの 穴へ。
@@ -84,7 +90,7 @@ class {job.class_name}(＿1＿):
 '''
 
 
-def job_hints(job):
+def job_words_hints(job):
     sample, mine = JOBS[job.key]
     return [
         "親クラスの 名前。味方の キャラは みんな Hero を 継承する",
@@ -98,14 +104,117 @@ def job_hints(job):
     ]
 
 
+# 自分で作る技の 中身の 書きかた（2人目・3人目の説明）
+JOB_ACTION = {
+    "enemy": "えらんだ相手（target）を こうげき → self.hit(target, 1.5 から 2.4 くらいの倍率)",
+    "enemies": "敵 全員を こうげき → for enemy in enemies: と 書いて、つぎの行で self.hit(enemy, 0.8 から 2.0 くらいの倍率)",
+    "ally": "えらんだ仲間（target）を 回復 → target.recover_hp(20 から 40 くらいの量)",
+    "allies": "仲間 全員を 回復 → for ally in allies: と 書いて、つぎの行で ally.recover_hp(10 から 25 くらいの量)",
+}
+
+
+def job_sample(job):
+    """0番の技（お手本）の 部分"""
+    sample, mine = JOBS[job.key]
+    return f'''        # 0番の技（お手本）
+        if number == 0:
+            if not self.use_mp(2):
+                return False
+            say(f"{{self.name}}の {sample[0]}！")
+            self.hit(target, {sample[1]})
+            return True
+'''
+
+
+def job_lines(job):
+    """2人目：1行ずつ 書く"""
+    sample, mine = JOBS[job.key]
+    return f'''# {job.job_name}の クラスを つくろう！（継承）
+#  こんどは 1行ずつ 自分で 書こう。Tab キーで つぎの 穴へ。
+
+＿1＿
+    def job_name(self):
+        ＿2＿
+
+    def skills(self):
+        return [
+            Skill("{sample[0]}", 2, "enemy", "お手本の技",
+                  "{sample[2]}"),
+            ＿3＿
+        ]
+
+    def use_skill(self, number, target, enemies, allies):
+{job_sample(job)}
+        # 1番の技（{mine[2]}）
+        if number == 1:
+            if not self.use_mp({mine[0]}):
+                ＿4＿
+            ＿5＿
+            ＿6＿
+            ＿7＿
+        return False
+'''
+
+
+def job_lines_hints(job):
+    sample, mine = JOBS[job.key]
+    return [
+        f"クラスの 1行目。名前は {job.class_name}、親クラスは Hero。さいごの コロン（:）も わすれずに",
+        f"職業の 名前を 返す。return のあとに \"{job.job_name}\"（文字列は \" で かこむ）",
+        f"2つ目の とくぎ。Skill(\"技の名前\", {mine[0]}, \"{mine[1]}\", \"{mine[2]}\", アイコン), の 形。アイコンは 右の 画像を クリック",
+        "MPが 足りなかったときに 返す 値。お手本の 同じ ところを 見よう",
+        "メッセージ欄に 技の 名前を 出す。お手本の say(…) を まねしよう",
+        JOB_ACTION[mine[1]],
+        "技が 使えたことを 知らせる。お手本の 最後の 行と 同じ",
+    ]
+
+
+def job_methods(job):
+    """3人目：メソッドを まるごと 書く"""
+    sample, mine = JOBS[job.key]
+    return f'''# {job.job_name}の クラスを つくろう！（継承）
+#  こんどは メソッドを まるごと 自分で 書こう。
+#  1つの 穴に 何行 書いても いい（Enter で つぎの行）。
+
+＿1＿
+    # job_name(self) … 職業の 名前を 返す
+    ＿2＿
+
+    # skills(self) … Skill を 2つ 入れた リストを 返す
+    #   0番 "{sample[0]}"（MP2・敵1体）
+    #   1番 自分で 考えた 技（MP{mine[0]}・{mine[2]}）
+    ＿3＿
+
+    def use_skill(self, number, target, enemies, allies):
+{job_sample(job)}
+        # 1番の技を、お手本と 同じ 形で ぜんぶ 書こう
+        ＿4＿
+        return False
+'''
+
+
+def job_methods_hints(job):
+    sample, mine = JOBS[job.key]
+    return [
+        f"クラスの 1行目。名前は {job.class_name}。親クラスは これまでの 仲間と 同じ",
+        "def で はじまる 1行と、return の 1行。引数は self だけ",
+        f"def の つぎに return [ … ]。中に Skill(名前, MP, だれに, 説明, アイコン) を 2つ。だれには \"enemy\" と \"{mine[1]}\"。アイコンは 右の 画像を クリック",
+        f"if number == 1: から はじめて、MPを つかう → say → 効果 → return True。効果は {JOB_ACTION[mine[1]]}",
+    ]
+
+
 # ---------- 試練2：転職 ----------
+# 職業ごとの ちがい：新しい こうげきの 名前の 例, 1回目の こうげき, そのあとの 1行
 PROMOTIONS = {
-    "promote_warrior": ("self.hit(target, ＿6＿)", "2回目の こうげきの 倍率（数字）。0.5 から 0.8 くらい",
-                        "1回目の こうげきの 倍率（数字）。0.5 から 0.8 くらい", "れんぞくぎり"),
-    "promote_mage": ("self.recover_mp(＿6＿)", "こうげきの あとで 回復する 自分の MP（数字）。1 から 5 くらい",
-                     "こうげきの 倍率（数字）。1.0 から 1.5 くらい", "まりょくの つえ"),
-    "promote_priest": ("self.recover_hp(＿6＿)", "こうげきの あとで 回復する 自分の HP（数字）。5 から 15 くらい",
-                       "こうげきの 倍率（数字）。1.0 から 1.5 くらい", "いのりの 一撃"),
+    "promote_warrior": ("れんぞくぎり",
+                        "1回目の こうげき → self.hit(target, 倍率)。倍率は 0.5 から 0.8 くらい",
+                        "2回目の こうげき。上の 行と 同じ 形で もう1回"),
+    "promote_mage": ("まりょくの つえ",
+                     "こうげき → self.hit(target, 倍率)。倍率は 1.0 から 1.5 くらい",
+                     "自分の MPを 回復 → self.recover_mp(量)。量は 1 から 5 くらい"),
+    "promote_priest": ("いのりの 一撃",
+                       "こうげき → self.hit(target, 倍率)。倍率は 1.0 から 1.5 くらい",
+                       "自分の HPを 回復 → self.recover_hp(量)。量は 5 から 15 くらい"),
 }
 
 
@@ -118,26 +227,27 @@ class {lesson.class_name}(＿1＿):
     def job_name(self):
         return "＿2＿"
 
+    # 「ふつうのこうげき」を 書きなおす
     def ＿3＿(self, target):
         say(f"{{self.name}}の ＿4＿！")
-        self.hit(target, ＿5＿)
-        {PROMOTIONS[lesson.key][0]}
+        ＿5＿
+        ＿6＿
 '''
 
 
 def promotion_hints(lesson):
-    line, last, rate, name = PROMOTIONS[lesson.key]
+    name, first, second = PROMOTIONS[lesson.key]
     return [
         f"親クラスの 名前。今の職業の クラス → {lesson.parent.__name__}",
         f"新しい 職業の 名前（例：{lesson.new_job}）",
         "書きなおす メソッドの 名前。「ふつうのこうげき」→ normal_attack",
         f"新しい こうげきの 名前（例：{name}）",
-        rate,
-        last,
+        first,
+        second,
     ]
 
 
-# ---------- 試練3〜7 ----------
+# ---------- 試練3〜6（試練7は ぜんぶ 自分で 書く） ----------
 TEXTS = {}
 HINTS = {}
 
@@ -148,63 +258,53 @@ TEXTS["magic_sword"] = '''# 魔法剣の試練（カプセル化 ＋ 継承）
 class MagicSword(＿1＿):
     def __init__(self, name, image, price, power, description,
                  element):
-        ＿2＿.__init__(name, image, price, power, description)
+        ＿2＿
         self.__element = element
-        self.＿3＿ = 1
+        ＿3＿
 
     # ゲッター：中身を 読むだけの メソッド
     def element(self):
         return self.__element
 
-    def level(self):
-        return ＿4＿
+    # level(self) … 上の element を まねして 今の レベルを 返す
+    ＿4＿
 
-    # きたえる：レベル5まで
-    def forge(self):
-        if self.__level >= ＿5＿:
-            return False
-        self.__level = self.__level + 1
-        self.power = self.power + ＿6＿
-        return ＿7＿
+    # きたえる：レベルが 5 より 小さければ レベルを 1、
+    #           power を 3 ふやして True。もう 5 なら False
+    # forge(self)
+    ＿5＿
 
     # そうび：親の そうびを してから、メッセージを 足す
     def equip(self, hero):
-        super().＿8＿(hero)
+        ＿6＿
         say(f"{self.name}に {self.__element}の力が やどる！")
 '''
 HINTS["magic_sword"] = [
     "親クラスの 名前。魔法剣は 武器の なかま → Weapon",
-    "親クラスの __init__ を 呼ぶための ことば → super()（かっこも 書く）",
-    "きたえた回数を 入れる 非公開の変数。上の __element を まねする → __level",
-    "今の レベルを 返す。非公開の変数を 読む → self.__level",
-    "きたえられる 上限の レベル（数字）→ 5",
-    "1回 きたえると ふえる こうげき力（数字）→ 3",
-    "きたえられたことを 知らせる 値 → True",
-    "親クラスの「そうびする」メソッドの 名前。この メソッドと 同じ 名前 → equip",
+    "親クラスの __init__ を 呼ぶ → super().__init__(…)。かっこには name, image, price, power, description を 入れる",
+    "きたえた回数 level を、非公開の変数に して 1 を 入れる。上の __element を まねしよう",
+    "ゲッターを まるごと 書く（2行）。def の 行と、self.__level を 返す 行",
+    "def forge(self): から まるごと 書く。もし self.__level が 5 以上なら return False。そうでなければ self.__level に 1、self.power に 3 を 足して、return True",
+    "親クラスの equip を 呼ぶ。super() を つかう。かっこには hero を 入れる",
 ]
 
 TEXTS["charms"] = '''# お守りの試練（ポリモーフィズム）
 #  同じ effect() を 呼ぶだけで、お守りごとに ちがう 効果が 出る。
 
+# お手本：仲間 全員の HPを 回復
 class HealCharm(Charm):
     def effect(self, allies, enemies):
         say(f"{self.name}が あたたかく 光った！")
         for ally in allies:
-            ally.recover_hp(＿1＿)
+            ally.recover_hp(10)
 
 
-class ManaCharm(＿2＿):
-    def ＿3＿(self, allies, enemies):
-        say(f"{self.name}が 青く 光った！")
-        for ally in allies:
-            ally.recover_mp(＿4＿)
+# ManaCharm … 仲間 全員の MPを 回復（1 から 5）
+＿1＿
 
 
-class ThunderCharm(Charm):
-    def effect(self, allies, enemies):
-        say(f"{self.name}から いなずまが 走った！")
-        for enemy in ＿5＿:
-            enemy.take_damage(＿6＿)
+# ThunderCharm … 敵 全員に ダメージ（5 から 25）
+＿2＿
 
 
 # お守りぶくろ：お守りを リストで 持つ
@@ -212,24 +312,20 @@ class CharmBag:
     def __init__(self):
         self.charms = [
             HealCharm("いやしのお守り", "skill_bard_heart.png"),
-            ManaCharm("まりょくのお守り", ＿7＿),
-            ＿8＿("いかずちのお守り", "star.png"),
+            ＿3＿
+            ＿4＿
         ]
 
+    # 全部の お守りの effect を 呼ぶ（種類は しらべない）
     def activate_all(self, allies, enemies):
-        for charm in self.charms:
-            charm.＿9＿(allies, enemies)
+        ＿5＿
 '''
 HINTS["charms"] = [
-    "仲間が 回復する HP（数字）。3 から 20 くらい",
-    "親クラスの 名前。上の HealCharm と 同じ → Charm",
-    "オーバーライドする メソッドの 名前。上の HealCharm と 同じ → effect",
-    "仲間が 回復する MP（数字）。1 から 5",
-    "いなずまを あてる 相手の リスト。引数の中から えらぶ → enemies",
-    "敵1体への ダメージ（数字）。5 から 25",
-    "お守りの 画像。ここに カーソルを おいて、右の 画像を クリックすると 入る",
-    "いなずまの お守りを 作る クラスの 名前 → ThunderCharm",
-    "どの お守りにも ある、効果を 出す メソッドの 名前 → effect",
+    "class ManaCharm(Charm): から まるごと 書く。お手本の HealCharm と 同じ 形で、MPの 回復は ally.recover_mp(量)",
+    "class ThunderCharm(Charm): から まるごと 書く。for enemy in enemies: で くりかえして enemy.take_damage(量)",
+    "ManaCharm の オブジェクトを 1つ 作る。上の 行を まねして ManaCharm(\"名前\", アイコン), と 書く（さいごに コンマ）",
+    "ThunderCharm の オブジェクトを 1つ 作る。上の 行と 同じ 形で",
+    "2行 書く。for charm in self.charms: で 1つずつ 取り出して、charm.effect(…) を 呼ぶ",
 ]
 
 TEXTS["abstract_charms"] = '''# 進化した お守りの試練（抽象クラス）
@@ -239,50 +335,37 @@ TEXTS["abstract_charms"] = '''# 進化した お守りの試練（抽象クラ�
 from abc import ABC, abstractmethod
 
 
-class AbstractCharm(＿1＿):
-    def __init__(self, name, icon):
-        self.name = name
-        self.icon = icon
+class AbstractCharm(ABC):
+    # __init__(self, name, icon) … name と icon を 変数に 入れる
+    ＿1＿
 
+    # 発動の ことば（中身は 子クラスが 書く）
     @abstractmethod
     def message(self):
         pass
 
-    @＿2＿
-    def effect(self, allies, enemies):
-        pass
+    # effect(self, allies, enemies) も 同じように「かならず 書く」
+    ＿2＿
 
-    # ふつうの メソッド：どの お守りも 同じ 流れで 動く
-    def activate(self, allies, enemies):
-        say(self.message())
-        self.＿3＿(allies, enemies)
+    # activate(self, allies, enemies) … ふつうの メソッド
+    #   message() の ことばを say で 出してから、effect を 呼ぶ
+    ＿3＿
 
 
+# HealCharm … message と effect（仲間の HPを 回復）
 class HealCharm(AbstractCharm):
     def message(self):
         return f"{self.name}が あたたかく 光った！"
 
-    def effect(self, allies, enemies):
-        for ally in allies:
-            ally.recover_hp(15)
+    ＿4＿
 
 
-class ManaCharm(＿4＿):
-    def message(self):
-        return f"{self.name}が ＿5＿！"
-
-    def effect(self, allies, enemies):
-        for ally in allies:
-            ally.recover_mp(＿6＿)
+# ManaCharm … message と effect（仲間の MPを 回復）
+＿5＿
 
 
-class ThunderCharm(AbstractCharm):
-    def ＿7＿(self):
-        return f"{self.name}から いなずまが 走った！"
-
-    def effect(self, allies, enemies):
-        for enemy in enemies:
-            enemy.take_damage(＿8＿)
+# ThunderCharm … message と effect（敵 全員に ダメージ）
+＿6＿
 
 
 class CharmBag:
@@ -293,185 +376,121 @@ class CharmBag:
             ThunderCharm("いかずちのお守り", "star.png"),
         ]
 
-    def activate_all(self, allies, enemies):
-        for charm in self.charms:
-            charm.＿9＿(allies, enemies)
+    # activate_all … 全部の お守りの activate を 呼ぶ
+    ＿7＿
 '''
 HINTS["abstract_charms"] = [
-    "抽象クラスに するために 継承する もの。上で import した → ABC",
-    "「子クラスが かならず 書く」印。上の message と 同じ → abstractmethod",
-    "ことばを 出したあとに 呼ぶ メソッド。お守りの 効果 → effect",
-    "親クラスの 名前。上の HealCharm と 同じ → AbstractCharm",
-    "お守りが 発動したときの ことば（例：青く 光った）",
-    "仲間が 回復する MP（数字）。1 から 6",
-    "かならず 書く 約束の メソッドの うち、ことばを 返す ほう → message",
-    "敵1体への ダメージ（数字）。5 から 35",
-    "ことばと 効果を まとめて 動かす メソッドの 名前 → activate",
+    "コンストラクタを まるごと 書く（3行）。def __init__(self, name, icon): のあとに self.name と self.icon",
+    "3行 書く。上の message と 同じ 形で、印（@…）、def の 行、pass",
+    "3行 書く。def の 行 → say(self.message()) → 自分の effect を 呼ぶ",
+    "effect を まるごと 書く。試練4の HealCharm と 同じ 中身で よい。HPは 25 まで",
+    "class から まるごと 書く。親クラスは AbstractCharm。message は ことばを return、effect は MPを 回復（6 まで）",
+    "class から まるごと 書く。形は ManaCharm と 同じ。effect は 敵 全員に ダメージ（35 まで）",
+    "3行 書く。試練4の activate_all と 同じ 形で、effect の かわりに activate を 呼ぶ",
 ]
 
 TEXTS["ultimate"] = '''# 必殺技の試練（デコレーター）
 #  デコレーター … メソッドの 上に @名前 と 書いて、働きを つけ足す。
 #  @property   … メソッドを 変数のように 読めるように する。
 
+# もとの 関数 func に「演出」を つけ足した 関数を 返す
 def announce(func):
-    def wrapper(self, user, enemies):
-        say(f"{user.name}の 必殺技！ {self.name}！！")
-        ＿1＿(self, user, enemies)
-    return ＿2＿
+    ＿1＿
 
 
 class Ultimate:
-    def __init__(self):
-        self.name = "＿3＿"
-        self.__gauge = 0
+    # name（技の名前）と、非公開の __gauge（最初は 0）
+    ＿2＿
 
-    # 技.gauge と 書くと 読める
-    @＿4＿
-    def gauge(self):
-        return self.__gauge
+    # 技.gauge と 書くと 読める（@property を つける）
+    ＿3＿
 
-    # 技.gauge = 50 と 書くと ここが 動く
+    # 技.gauge = 50 と 書くと ここが 動く。0 から 100 に おさめる
     @gauge.setter
     def gauge(self, value):
-        self.__gauge = max(0, min(＿5＿, value))
+        ＿4＿
 
-    @property
-    def ready(self):
-        return self.__gauge >= ＿6＿
+    # ready … ゲージが 100 以上なら True（@property を つける）
+    ＿5＿
 
-    @＿7＿
-    def strike(self, user, enemies):
-        for enemy in enemies:
-            user.hit(enemy, ＿8＿)
+    # strike(self, user, enemies) … 敵 全員を こうげき
+    #   上で 作った デコレーターを つける
+    ＿6＿
 '''
 HINTS["ultimate"] = [
-    "もとの 関数を 呼ぶ。announce が 受けとった 引数の 名前 → func",
-    "新しく 作った 関数を 返す。かっこは つけない → wrapper",
-    "自分で 考えた 必殺技の 名前（例：スターバースト）",
-    "変数のように 読めるように する デコレーター → property",
-    "ゲージの 上限（数字）→ 100",
-    "必殺技が 使える ゲージの 量（数字）→ 100",
-    "上で 自分で作った デコレーターの 名前 → announce",
-    "敵1体への ダメージの 倍率（数字）。2.0 から 3.5",
-]
-
-TEXTS["arena_final"] = '''# 闘技場チャレンジ（オブジェクト指向の 総まとめ）
-#  自分の まものを 設計して、闘技場で 戦おう！
-
-from abc import ABC, abstractmethod
-
-
-# 自分の デコレーター（試練6）
-def announce(func):
-    def wrapper(self, members):
-        say(f"―― {self.name}の いかりが ばくはつ！ ――")
-        ＿1＿(self, members)
-    return wrapper
-
-
-# まものの 親クラス（抽象クラス：試練5）
-class ArenaMonster(Monster, ＿2＿):
-    def __init__(self, name, image, hp, attack, defense, speed,
-                 rank):
-        ＿3＿.__init__(name, image, hp, 0, attack, defense,
-                         speed, rank * 10, rank * 15)
-        self.set_skill("ひっかき", 1.3, 20, False)
-        self.__rage = 0
-
-    @property
-    def rage(self):
-        return ＿4＿
-
-    # いかりを ふやす（0 から 100 の 間）
-    def add_rage(self, amount):
-        self.__rage = max(0, min(100, self.__rage + ＿5＿))
-
-    # ダメージを うけると いかりが たまる（試練2）
-    def take_damage(self, damage):
-        dealt = super().take_damage(damage)
-        self.add_rage(＿6＿)
-        return dealt
-
-    @＿7＿
-    def special(self, members):
-        pass
-
-    # いかりが たまったら 必殺技、ふだんは 親と 同じ 行動
-    def act(self, members):
-        if self.rage >= 50:
-            self.＿8＿(members)
-            self.add_rage(-50)
-        else:
-            super().act(members)
-
-
-class FireLizard(ArenaMonster):
-    @announce
-    def special(self, members):
-        for member in members:
-            self.hit(member, 0.8)
-
-
-class RockGolem(＿9＿):
-    def special(self, members):
-        say(f"{self.name}は 岩を なげつけた！")
-        self.hit(members[0], ＿10＿)
-
-
-# 闘技場は まものを「持つ」（コンポジション）
-class Arena:
-    def __init__(self):
-        self.__monsters = [
-            FireLizard("＿11＿", "goblin.png", 120, 18, 8, 9, 3),
-            RockGolem("ゴーレム", "golem.png", 150, 20, 12, 4, 4),
-        ]
-
-    def monsters(self):
-        return self.__monsters
-
-    def title(self):
-        return "＿12＿"
-'''
-HINTS["arena_final"] = [
-    "もとの 関数を 呼ぶ。announce が 受けとった 引数の 名前 → func",
-    "抽象クラスに するために、もう1つ 継承する もの → ABC",
-    "親クラスの __init__ を 呼ぶための ことば → super()（かっこも 書く）",
-    "今の いかりを 返す。非公開の変数を 読む → self.__rage",
-    "いかりを どれだけ ふやすか。引数の 名前 → amount",
-    "うけたダメージの ぶん いかりが たまる → dealt（10 などの 数字でも よい）",
-    "「子クラスが かならず 書く」印 → abstractmethod",
-    "いかりが たまったときに 呼ぶ 必殺技の メソッド → special",
-    "親クラスの 名前。上の FireLizard と 同じ → ArenaMonster",
-    "岩の ダメージの 倍率（数字）。1.0 から 2.0 くらい",
-    "まものの 名前を つけよう（例：ほのおトカゲ）",
-    "闘技場の 名前を つけよう（例：ほのおの闘技場）",
+    "4行 書く。def wrapper(self, user, enemies): の中で、say(…) の 演出 → func(self, user, enemies)。さいごに 字下げを もどして return wrapper",
+    "コンストラクタを 書く（3行）。引数は self だけ。self.name に 自分で 考えた 技の 名前、self.__gauge に 0",
+    "3行 書く。印（@property）→ def gauge(self): → 非公開の ゲージを 返す",
+    "value を 0 から 100 に おさめて self.__gauge に 入れる。max(0, min(100, value)) が 使える",
+    "3行 書く。gauge と 同じ 形。self.__gauge >= 100 を そのまま 返すと True か False に なる",
+    "@announce → def の 行 → for で 敵を 1体ずつ → user.hit(enemy, 倍率)。倍率は 2.0 から 3.5",
 ]
 
 
 # ---------- 使うところ ----------
-def guided(lesson):
-    """lesson の 穴うめの文章"""
+JOB_LEVELS = [(job_words, job_words_hints), (job_lines, job_lines_hints), (job_methods, job_methods_hints)]
+ALONE = 4         # この レベルからは ぜんぶ 自分で 書く
+OLD = 0           # 前の 版で 書きかけた コード（穴の 番号が 今と ちがう）
+
+
+def written_alone(lesson, level):
+    """穴うめが なくて、ぜんぶ 自分で 書くなら True"""
     if lesson.key in JOBS:
-        return job_text(lesson.job)
+        return level >= ALONE
+    return lesson.key not in PROMOTIONS and lesson.key not in TEXTS
+
+
+def guided(lesson, level):
+    """lesson の はじめの 文章"""
+    if written_alone(lesson, level):
+        return lesson.template()
+    if lesson.key in JOBS:
+        return JOB_LEVELS[max(1, level) - 1][0](lesson.job)
     if lesson.key in PROMOTIONS:
         return promotion_text(lesson)
     return TEXTS[lesson.key]
 
 
-def hints(lesson):
+def hints(lesson, level):
+    if level == OLD or written_alone(lesson, level):
+        return []
     if lesson.key in JOBS:
-        return job_hints(lesson.job)
+        return JOB_LEVELS[level - 1][1](lesson.job)
     if lesson.key in PROMOTIONS:
         return promotion_hints(lesson)
     return HINTS[lesson.key]
 
 
-def hint(lesson, number):
-    """number 番の 穴の説明（ヒント画面から 写した ＿＿＿ なら None）"""
-    texts = hints(lesson)
+def hint(lesson, level, number):
+    """number 番の 穴の説明（説明が ない 穴なら「ここを うめよう」）"""
+    texts = hints(lesson, level)
     if number is None or not 1 <= number <= len(texts):
         return "ここを うめよう"
     return texts[number - 1]
+
+
+def amount(lesson, level):
+    """自分で 書く量の ことば（試練の カードに 出す）"""
+    if written_alone(lesson, level):
+        return "ぜんぶ 自分で 書く"
+    if lesson.key in JOBS:
+        return ["ことばを うめる", "1行ずつ 書く", "メソッドを 書く"][max(1, level) - 1]
+    return {"magic_sword": "行と メソッドを 書く", "charms": "クラスも 書く", "abstract_charms": "ほとんど 書く",
+            "ultimate": "ほぼ ぜんぶ 書く"}.get(lesson.key, "ことばと 行を 書く")
+
+
+def hint_lines(lesson, level, lines):
+    """ヒント画面の 文章。答えが 見えてしまう「かたち」は、1人目の仲間の ときだけ 出す"""
+    if lesson.key in JOBS and level <= 1:
+        return lines
+    kept = []
+    hidden = False
+    for line in lines:
+        if line.startswith("【"):
+            hidden = line.startswith("【かたち")
+        if not hidden:
+            kept.append(line)
+    return kept
 
 
 def find_holes(lines):

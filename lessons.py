@@ -71,21 +71,47 @@ def draft_path(lesson):
     return os.path.join(job_lab.DRAFT_DIR, lesson.key + ".py")
 
 
+def start_level(lesson):
+    """はじめから 書くときの レベル（1 から）。仲間は 1人 合格するたびに 自分で 書く量が ふえる"""
+    if lesson.key not in blanks.JOBS:
+        return 1
+    level = 1
+    for key in load_progress()["passed"]:
+        if key == lesson.key:
+            break
+        if key in blanks.JOBS:
+            level = level + 1
+    return min(level, blanks.ALONE)
+
+
+def draft_level(lesson):
+    """今の コードの レベル（書きかけが あれば、書きはじめたときの レベル）"""
+    if not os.path.exists(draft_path(lesson)):
+        return start_level(lesson)
+    old = 1 if lesson.key in blanks.JOBS else blanks.OLD
+    return load_progress().get("levels", {}).get(lesson.key, old)
+
+
 def load_draft(lesson):
     if os.path.exists(draft_path(lesson)):
         with open(draft_path(lesson), encoding="utf-8") as f:
             return f.read()
-    return blanks.guided(lesson)
+    return blanks.guided(lesson, draft_level(lesson))
 
 
-def save_draft(lesson, source):
-    if source.strip() == blanks.guided(lesson).strip():
+def save_draft(lesson, level, source):
+    if source.strip() == blanks.guided(lesson, level).strip():
         if os.path.exists(draft_path(lesson)):
             os.remove(draft_path(lesson))
         return
     os.makedirs(job_lab.DRAFT_DIR, exist_ok=True)
     with open(draft_path(lesson), "w", encoding="utf-8") as f:
         f.write(source)
+    progress = load_progress()
+    levels = progress.setdefault("levels", {})
+    if levels.get(lesson.key) != level:
+        levels[lesson.key] = level
+        save_progress(progress)
 
 
 # ----------------------------------------------

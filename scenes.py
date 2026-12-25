@@ -189,7 +189,7 @@ def hero_sprite(member, pose):
     """
     name = member.image[:-4] + "_" + pose + ".png"
     if ui.has_image(name):
-        return ui.image_scaled(name, 1.9)
+        return ui.image(name)
     return ui.image(member.image, height=120)
 
 
@@ -500,6 +500,10 @@ class ShopScene:
 # ----------------------------------------------
 # 塔
 # ----------------------------------------------
+# 階段の絵の どこへ 向かって のぼるか（x, y）
+STAIRS_GOAL = {"bg_stairs_lower.jpg": (560, 190), "bg_stairs_middle.jpg": (260, 300), "bg_stairs_upper.jpg": (200, 200)}
+
+
 class DungeonScene:
     def __init__(self, game, entering):
         self.game = game
@@ -511,14 +515,41 @@ class DungeonScene:
         self.treasure = None
         self.treasure_timer = 0
         self.flash = 0
+        self.stairs_key = None        # いま 作ってある 階段の絵の しるし
+        self.stairs_picture = None
         if entering:
             self.dungeon.enter()
         self.buttons = [
-            make_button("すすむ", (710, 90, 240, 60), "walk"),
+            make_button("階段を のぼる", (710, 90, 240, 60), "walk"),
             make_button("どうぐを つかう", (710, 162, 240, 46), "item"),
             make_button("つよさを みる", (710, 218, 240, 46), "status"),
             make_button("村へ もどる", (710, 274, 240, 46), "town"),
         ]
+
+    def draw_stairs(self, screen):
+        """階段の背景。のぼるほど 階段の 上のほうへ 近づいていく"""
+        floor = self.dungeon.current_floor()
+        bg = ui.background(floor.background)
+        goal = STAIRS_GOAL.get(floor.background, (480, 250))
+        walked = self.dungeon.position
+        bounce = 0
+        if self.walk_timer > 0:
+            walked = walked + (14 - self.walk_timer) / 14
+            bounce = int(math.sin((14 - self.walk_timer) / 14 * math.pi * 2) * 5)   # 足音に合わせて ゆれる
+        zoom = 1 + 0.32 * min(1, walked / floor.steps)
+        key = (floor.background, zoom)
+        if self.stairs_key == key:   # 止まっているあいだは 前の絵を 使いまわす
+            screen.blit(self.stairs_picture, (0, 0))
+            return
+        w = int(ui.WIDTH / zoom)
+        h = int(ui.HEIGHT / zoom)
+        x = int(goal[0] * (1 - 1 / zoom))
+        y = max(0, min(ui.HEIGHT - h, int(goal[1] * (1 - 1 / zoom)) + bounce))
+        self.stairs_key = key
+        self.stairs_picture = bg
+        if zoom != 1:
+            self.stairs_picture = pygame.transform.smoothscale(bg.subsurface((x, y, w, h)), (ui.WIDTH, ui.HEIGHT))
+        screen.blit(self.stairs_picture, (0, 0))
 
     def click(self, pos):
         if self.walk_timer > 0:
@@ -566,7 +597,7 @@ class DungeonScene:
         elif event == "boss":
             self.game.go("boss_story")
         else:
-            say("すすんだ……。なにも なかった。")
+            say("階段を のぼった……。なにも いない。")
 
     def update(self):
         if self.walk_timer > 0:
@@ -584,14 +615,7 @@ class DungeonScene:
 
     def draw(self, screen):
         mouse = pygame.mouse.get_pos()
-        bg = ui.background(self.dungeon.current_floor().background)
-        if self.walk_timer > 0:
-            # 歩いているあいだ、少しずつ前に進むように拡大する
-            zoom = 1 + (14 - self.walk_timer) * 0.012
-            big = pygame.transform.smoothscale(bg, (int(ui.WIDTH * zoom), int(ui.HEIGHT * zoom)))
-            screen.blit(big, ((ui.WIDTH - big.get_width()) // 2, (ui.HEIGHT - big.get_height()) // 2))
-        else:
-            screen.blit(bg, (0, 0))
+        self.draw_stairs(screen)
         ui.dim(screen, 20)
         floor = self.dungeon.current_floor()
         ui.panel(screen, (10, 10, 940, 54), 215)
@@ -649,6 +673,7 @@ class BattleScene:
         self.enemy_rects = []
         self.hero_rects = []
         self.before = []
+        self.floor_shade = self.make_floor_shade()
         self.frame = 0
         self.buttons = []
         self.cancel_button = make_button("もどる", (20, 440, 140, 42), "cancel")
@@ -659,6 +684,13 @@ class BattleScene:
             say(f"{enemy.name}が あらわれた！")
         if boss is not None:
             boss.speak_intro()
+
+    def make_floor_shade(self):
+        """手前ほど 暗くなる 床の かげ（1回だけ 作って 使いまわす）"""
+        floor = pygame.Surface((ui.WIDTH, 150), pygame.SRCALPHA)
+        for i in range(150):
+            pygame.draw.line(floor, (0, 0, 0, i * 110 // 150), (0, i), (ui.WIDTH, i))
+        return floor
 
     # ---------- 順番の管理 ----------
     def next_hero(self):
@@ -1048,7 +1080,7 @@ class BattleScene:
         for i in range(len(self.battle.enemies)):
             picture = pictures[i]
             if scale < 1.0:
-                picture = pygame.transform.smoothscale(picture, (int(picture.get_width() * scale), int(picture.get_height() * scale)))
+                picture = ui.image(self.battle.enemies[i].image, height=int(150 * scale))
             rect = picture.get_rect()
             feet = 318
             if i % 2 == 1:
@@ -1134,15 +1166,11 @@ class BattleScene:
     def draw(self, screen):
         mouse = pygame.mouse.get_pos()
         if self.arena:
-            screen.blit(ui.background("bg_lair.jpg"), (0, 0))
+            screen.blit(ui.background("bg_hall_top.jpg"), (0, 0))
         else:
-            screen.blit(ui.background(self.game.dungeon.current_floor().background), (0, 0))
-            ui.dim(screen, 28)
+            screen.blit(ui.background(self.game.dungeon.current_floor().hall), (0, 0))
         # ステージの床（下のほうを少し暗く）
-        floor = pygame.Surface((ui.WIDTH, 150), pygame.SRCALPHA)
-        for i in range(150):
-            pygame.draw.line(floor, (0, 0, 0, i * 110 // 150), (0, i), (ui.WIDTH, i))
-        screen.blit(floor, (0, 190))
+        screen.blit(self.floor_shade, (0, 190))
 
         self.layout_enemies()
         self.layout_heroes()

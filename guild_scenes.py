@@ -324,7 +324,8 @@ class LessonSelectScene:
             if lessons.is_passed(lesson.key):
                 ui.text(screen, "合格ずみ", rect.centerx, rect.bottom - 34, 16, ui.GREEN, center=True)
             else:
-                ui.text(screen, "まだ", rect.centerx, rect.bottom - 34, 16, ui.GRAY, center=True)
+                ui.text(screen, blanks.amount(lesson, lessons.draft_level(lesson)), rect.centerx, rect.bottom - 34, 15,
+                        (150, 200, 255), center=True)
         self.back.draw(screen, mouse)
 
 
@@ -450,10 +451,12 @@ class CodingScene:
         self.game = game
         self.lesson = lesson
         self.back_scene = back_scene
+        self.level = lessons.draft_level(lesson)   # 自分で 書く量（blanks.py）
+        self.writing = None                        # さいごに 書きはじめた 穴の 番号
         self.editor = TextEditor((10, 58, 610, 410), lessons.load_draft(lesson))
         self.result = None
         self.viewer = None
-        self.reference = ClassViewer(lesson.reference_tabs())   # 開くたびに 前に見ていたタブ・場所から
+        self.reference = self.make_reference()   # 開くたびに 前に見ていたタブ・場所から
         self.parent_link = pygame.Rect(0, 0, 0, 0)
         self.popup = None
         self.buttons = [
@@ -467,8 +470,13 @@ class CodingScene:
         self.icon_rects = []
         pygame.key.start_text_input()
 
+    def make_reference(self):
+        tabs = self.lesson.reference_tabs()
+        tabs[0][1] = blanks.hint_lines(self.lesson, self.level, tabs[0][1])
+        return ClassViewer(tabs)
+
     def save_editor(self):
-        lessons.save_draft(self.lesson, self.editor.text())
+        lessons.save_draft(self.lesson, self.level, self.editor.text())
 
     def leave(self, scene):
         self.save_editor()
@@ -476,7 +484,7 @@ class CodingScene:
 
     def run_check(self):
         source = self.editor.text()
-        lessons.save_draft(self.lesson, source)
+        lessons.save_draft(self.lesson, self.level, source)
         holes = self.editor.holes()
         if len(holes) > 0:
             # 穴が のこっているうちは、中身の チェックを しない
@@ -484,7 +492,7 @@ class CodingScene:
             row, left, right, number = holes[0]
             name = "＿＿＿" if number is None else f"穴 {number}"
             self.result.ng(f"{row + 1}行目：{name} が まだ うまっていません（のこり {len(holes)}つ）", row + 1)
-            self.result.ng(blanks.hint(self.lesson, number), row + 1)
+            self.result.ng(blanks.hint(self.lesson, self.level, number), row + 1)
             self.editor.go_to_hole(holes[0])
             self.editor.error_line = None
             self.make_action_button()
@@ -522,8 +530,15 @@ class CodingScene:
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F1:
             self.viewer = self.reference
             return
+        self.remember_hole()
         self.editor.handle_event(event)
         self.show_hole_hint()
+
+    def remember_hole(self):
+        """いま のっている 穴を おぼえる（書きはじめて 穴が 消えても 説明を 出すため）"""
+        here = self.editor.hole_here()
+        if here is not None:
+            self.writing = here[3]
 
     def show_hole_hint(self):
         """穴が のこっているあいだは、前の チェックの結果を 消して 穴の説明を 出す"""
@@ -539,7 +554,9 @@ class CodingScene:
         if self.popup is not None:
             number = self.popup.click(pos)
             if number == 0:
-                self.restart(blanks.guided(self.lesson))
+                self.level = lessons.start_level(self.lesson)
+                self.reference = self.make_reference()
+                self.restart(blanks.guided(self.lesson, self.level))
             elif number == 1:
                 self.restart(self.lesson.template())
             if number is not None:
@@ -559,6 +576,7 @@ class CodingScene:
             return
         for pair in self.icon_rects:
             if pair[1].collidepoint(pos):
+                self.remember_hole()
                 self.editor.insert('"' + pair[0] + '"')
                 self.show_hole_hint()
                 return
@@ -577,13 +595,16 @@ class CodingScene:
                 self.reference.open("受けつぐもの")
             self.viewer = self.reference
         elif action == "reset":
-            self.popup = Chooser("今のコードを 消して 書きなおす？",
-                                 ["穴うめから はじめる", "ぜんぶ 自分で 書く"], None, None)
+            choices = ["穴うめから はじめる", "ぜんぶ 自分で 書く"]
+            if blanks.written_alone(self.lesson, lessons.start_level(self.lesson)):
+                choices = ["さいしょから 書きなおす"]
+            self.popup = Chooser("今のコードを 消して 書きなおす？", choices, None, None)
         elif action == "back":
             self.leave(self.back_scene)
 
     def restart(self, text):
         self.editor.set_text(text)
+        self.writing = None
         self.result = None
         self.action_button = None
 
@@ -591,16 +612,26 @@ class CodingScene:
         """いま カーソルが ある 穴の 説明"""
         holes = self.editor.holes()
         here = self.editor.hole_here()
+        numbers = [hole[3] for hole in holes]
+        if here is None and self.writing is not None and self.writing not in numbers:
+            # 何行も 書く 穴は、書いている とちゅうも 説明を 出しておく
+            self.draw_hole_text(screen, f"穴 {self.writing} を 書いているところ（のこり {len(holes)}つ）", self.writing,
+                                "Enter … つぎの行　書けたら、つぎの穴を クリック")
+            return
         if here is None:
             ui.text(screen, f"のこりの穴は {len(holes)}つ。Tab キーか クリックで 穴へ 行こう。", 26, 490, 17, ui.YELLOW)
             return
         title = "ここを うめよう" if here[3] is None else f"穴 {here[3]}"
-        ui.text(screen, f"{title}（のこり {len(holes)}つ）", 26, 488, 20, ui.YELLOW)
+        self.draw_hole_text(screen, f"{title}（のこり {len(holes)}つ）", here[3],
+                            "そのまま 文字を 打つと 入ります。Tab … つぎの穴　F5 … チェック")
+
+    def draw_hole_text(self, screen, title, number, guide):
+        ui.text(screen, title, 26, 488, 20, ui.YELLOW)
         y = 520
-        for part in ui.wrap(blanks.hint(self.lesson, here[3]), 18, 900):
+        for part in ui.wrap(blanks.hint(self.lesson, self.level, number), 18, 900):
             ui.text(screen, part, 26, y, 18)
             y = y + 26
-        ui.text(screen, "そのまま 文字を 打つと 入ります。Tab … つぎの穴　F5 … チェック", 26, 602, 14, ui.GRAY)
+        ui.text(screen, guide, 26, 602, 14, ui.GRAY)
 
     def update(self):
         pass
@@ -658,6 +689,9 @@ class CodingScene:
         ui.panel(screen, (10, 476, 940, 156), 235)
         if self.result is None and len(self.editor.holes()) > 0:
             self.draw_hole_hint(screen)
+        elif self.result is None and self.writing is not None:
+            self.draw_hole_text(screen, f"穴 {self.writing} を 書いているところ（さいごの穴）", self.writing,
+                                "書けたら「▶ チェック」（F5）を 押そう")
         elif self.result is None:
             ui.text(screen, "書けたら「▶ チェック」を押そう。正しく書けていれば 合格です！", 26, 490, 16)
             ui.text(screen, "（書いたコードは my_jobs フォルダに 自動で保存されます）", 26, 516, 14, ui.GRAY)
@@ -747,7 +781,7 @@ class NameScene:
         screen.blit(picture, (480 - picture.get_width() // 2, 100))
         mini = self.job.image[:-4] + "_act.png"
         if ui.has_image(mini):
-            sprite = ui.image_scaled(mini, 1.6)
+            sprite = ui.image_scaled(mini, 0.84)
             screen.blit(sprite, (650 - sprite.get_width() // 2, 330 - sprite.get_height()))
         ui.text(screen, f"{self.job.job_name}の 名前は？（8文字まで）", 480, 354, 17, center=True)
         box = pygame.Rect(330, 384, 300, 50)

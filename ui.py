@@ -92,11 +92,27 @@ def background(name):
     return _images[key]
 
 
+# 一度つくった 文字・折り返し・ウィンドウの絵は とっておいて 使いまわす（毎フレーム 作ると 重いため）
+_made = {}
+
+
+def remember(key, make):
+    if key not in _made:
+        if len(_made) > 800:
+            _made.clear()
+        _made[key] = make()
+    return _made[key]
+
+
+def letters(s, size, color):
+    """文字の絵"""
+    return remember(("text", s, size, tuple(color)), lambda: font(size).render(s, True, color))
+
+
 def text(screen, s, x, y, size=20, color=WHITE, center=False, right=False):
     """影つきの文字"""
-    f = font(size)
-    shadow = f.render(s, True, (0, 0, 0))
-    surface = f.render(s, True, color)
+    shadow = letters(s, size, (0, 0, 0))
+    surface = letters(s, size, color)
     rect = surface.get_rect()
     if center:
         rect.center = (x, y)
@@ -110,7 +126,12 @@ def text(screen, s, x, y, size=20, color=WHITE, center=False, right=False):
 
 
 def wrap(s, size, max_width):
-    """長い文章を max_width に収まるよう、1文字ずつ見て折り返す"""
+    """長い文章を max_width に収まるよう 折り返す（行のリスト）"""
+    return list(remember(("wrap", s, size, max_width), lambda: wrap_lines(s, size, max_width)))
+
+
+def wrap_lines(s, size, max_width):
+    """1文字ずつ見て 折り返す"""
     f = font(size)
     lines = []
     current = ""
@@ -125,12 +146,16 @@ def wrap(s, size, max_width):
     return lines
 
 
+def panel_box(size, alpha):
+    box = pygame.Surface(size, pygame.SRCALPHA)
+    pygame.draw.rect(box, PANEL + (alpha,), box.get_rect(), border_radius=10)
+    return box
+
+
 def panel(screen, rect, alpha=225, border=GOLD):
     """半とうめいのウィンドウ"""
     rect = pygame.Rect(rect)
-    box = pygame.Surface(rect.size, pygame.SRCALPHA)
-    pygame.draw.rect(box, PANEL + (alpha,), box.get_rect(), border_radius=10)
-    screen.blit(box, rect.topleft)
+    screen.blit(remember(("panel", rect.size, alpha), lambda: panel_box(rect.size, alpha)), rect.topleft)
     pygame.draw.rect(screen, border, rect, 2, border_radius=10)
 
 
@@ -142,11 +167,15 @@ def bar(screen, x, y, w, h, value, max_value, color):
     pygame.draw.rect(screen, (0, 0, 0), (x, y, w, h), 1, border_radius=3)
 
 
+def dim_cover(alpha):
+    cover = pygame.Surface((WIDTH, HEIGHT))
+    cover.set_alpha(alpha)
+    return cover
+
+
 def dim(screen, alpha=140):
     """画面全体を暗くする（ポップアップの後ろなど）"""
-    cover = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-    cover.fill((0, 0, 0, alpha))
-    screen.blit(cover, (0, 0))
+    screen.blit(remember(("dim", alpha), lambda: dim_cover(alpha)), (0, 0))
 
 
 class Button:
@@ -172,8 +201,7 @@ class Button:
             screen.blit(icon, (x - 6, self.rect.centery - icon.get_height() // 2))
             x = x + icon.get_width()
         label_color = WHITE if self.enabled else GRAY
-        f = font(19)
-        surface = f.render(self.label, True, label_color)
+        surface = letters(self.label, 19, label_color)
         screen.blit(surface, (x, self.rect.centery - surface.get_height() // 2))
 
     def hit(self, pos):
