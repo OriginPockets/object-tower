@@ -364,6 +364,8 @@ class TownScene:
                     self.popup = None
             elif result is not None:
                 self.popup = None
+                if self.popup_kind == "saved" and result == 0:
+                    self.game.go("title")
             return
         for button in self.buttons:
             if button.hit(pos):
@@ -399,6 +401,10 @@ class TownScene:
         elif action == "save":
             if save_data.write(self.game):
                 say("セーブした！ つぎは タイトルの「つづきから」で はじめられる。")
+                self.popup = Chooser("セーブしました！", ["タイトルへ もどる"], None, None)
+                self.popup.buttons[-1].label = "つづけて あそぶ"
+                self.popup.buttons[-1].rect.inflate_ip(40, 0)
+                self.popup_kind = "saved"
 
     def update(self):
         if self.night > 0:
