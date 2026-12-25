@@ -22,12 +22,12 @@ NAMES = ["yakusou", "jou_yakusou", "mahou_no_mizu", "fukkatsu_no_hane",
          "equip_twin_daggers", "star", "star_light"]
 
 
-def make(path, name):
+def make(path, name, size, inside):
     picture = cut(path)
-    scale = INSIDE / max(picture.size)
+    scale = inside / max(picture.size)
     small = shrink(picture, round(picture.width * scale), round(picture.height * scale))
-    canvas = Image.new("RGBA", (SIZE, SIZE))
-    canvas.paste(small, ((SIZE - small.width) // 2, (SIZE - small.height) // 2))
+    canvas = Image.new("RGBA", (size, size))
+    canvas.paste(small, ((size - small.width) // 2, (size - small.height) // 2))
     canvas.save(os.path.join(ASSETS, name), optimize=True)
     print(name)
 
@@ -36,4 +36,6 @@ if __name__ == "__main__":
     for folder, _, files in os.walk(sys.argv[1]):
         for name in sorted(files):
             if name.endswith(".png") and name[:-4] in NAMES:
-                make(os.path.join(folder, name), name)
+                make(os.path.join(folder, name), name, SIZE, INSIDE)
+            elif name.startswith("skill_") and name.endswith(".png"):
+                make(os.path.join(folder, name), name, 160, 156)     # 技の アイコン（小さく 使う）

@@ -21,7 +21,7 @@ import save_data
 import story
 import ui
 from characters import Mage, Priest
-from effects import FAR, STAGE, Burst, Move, Shot, Slash, Wave
+from effects import FAR, HP_LIGHT, MP_LIGHT, STAGE, Burst, Heal, Move, Shot, Slash, Wave
 from items import Weapon
 from job_lab import run_in_game, trouble
 from messages import say
@@ -887,24 +887,35 @@ class BattleScene:
     def remember_hp(self):
         self.before = []
         for character in self.party.members + self.battle.enemies:
-            self.before.append([character, character.hp])
+            self.before.append([character, character.hp, character.mp])
 
     def show_changes(self):
-        for pair in self.before:
-            character = pair[0]
-            diff = character.hp - pair[1]
-            if diff == 0:
-                continue
-            x, y = self.position_of(character)
-            # 同じ場所に数字が重ならないよう、少しずらす
-            for effect in self.effects:
-                if abs(effect.x - x) < 20 and effect.timer > 30:
-                    y = y - 34
+        """HPと MPの 変化を、数字と 光で 見せる"""
+        for character, hp, mp in self.before:
+            diff = character.hp - hp
             if diff < 0:
-                self.effects.append(Popup(str(-diff), x, y, ui.WHITE))
+                self.add_number(character, str(-diff), ui.WHITE)
                 self.shake[character] = 18
-            else:
-                self.effects.append(Popup(f"+{diff}", x, y, ui.GREEN))
+            elif diff > 0:
+                self.add_number(character, f"+{diff}", ui.GREEN)
+                self.add_heal(character, HP_LIGHT, 0)
+            gain = character.mp - mp
+            if gain > 0 and character in self.party.members:
+                self.add_number(character, f"MP+{gain}", MP_LIGHT)
+                self.add_heal(character, MP_LIGHT, 8 if diff > 0 else 0)   # 両方なら 青は 少し おくれて
+
+    def add_number(self, character, label, color):
+        x, y = self.position_of(character)
+        # 同じ場所に数字が重ならないよう、少しずらす
+        for effect in self.effects:
+            if abs(effect.x - x) < 20 and effect.timer > 30:
+                y = y - 34
+        self.effects.append(Popup(label, x, y, color))
+
+    def add_heal(self, character, color, delay):
+        for pair in self.enemy_rects + self.hero_rects:
+            if pair[0] == character:
+                self.lights.append(Heal(character, pair[1].centerx, pair[1].bottom - 6, color, delay))
 
     def position_of(self, character):
         for pair in self.enemy_rects + self.hero_rects:
@@ -1342,6 +1353,12 @@ class BattleScene:
         clip = screen.get_clip()
         screen.set_clip(STAGE)
         for light in self.lights:
+            if isinstance(light, Heal):
+                # 仲間が 動いても 光が ついていく
+                for pair in self.enemy_rects + self.hero_rects:
+                    if pair[0] == light.character:
+                        light.x = pair[1].centerx
+                        light.y = pair[1].bottom - 6
             light.draw(screen)
         if self.move is not None:
             self.move.draw_label(screen)

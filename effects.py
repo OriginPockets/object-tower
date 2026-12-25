@@ -1,7 +1,7 @@
 # ==============================================
 # effects.py  戦闘の 動きと 光の 演出
 #   Move   … 仲間1人ぶんの 行動の 動き（走っていく・とばす・全体攻撃）
-#   Slash / Shot / Burst / Wave … 光の 絵。1フレームごとに timer が 減って、0 で 消える
+#   Slash / Shot / Burst / Wave / Heal … 光の 絵。1フレームごとに timer が 減って、0 で 消える
 #   計算（ダメージなど）は しない。scenes.py の BattleScene が 使う。
 # ==============================================
 import math
@@ -24,6 +24,8 @@ COLORS = {
     "knight.png": (255, 240, 170),
     "bard.png": (220, 160, 255),
 }
+HP_LIGHT = (90, 235, 130)     # HPが 回復したときの 光
+MP_LIGHT = (100, 165, 255)    # MPが 回復したときの 光
 # 特技を 遠くから とばす 仲間（そのほかは 走っていく）
 FAR = ["mina.png", "sera.png", "archer.png", "bard.png"]
 
@@ -212,6 +214,49 @@ class Burst:
             a = (self.x + math.cos(angle) * near, self.y + math.sin(angle) * near)
             b = (self.x + math.cos(angle) * top, self.y + math.sin(angle) * top)
             pygame.draw.line(screen, (255, 255, 240), a, b, max(1, int(5 * (1 - part))))
+
+
+class Heal:
+    """回復した 仲間を つつんで のぼる 光。HPは 緑の ＋、MPは 青の しずく"""
+
+    LENGTH = 44
+
+    def __init__(self, character, x, y, color, delay):
+        self.character = character
+        self.x = x
+        self.y = y                # 足元
+        self.color = color
+        self.timer = self.LENGTH + delay
+        self.turn = random.random() * 6
+
+    def draw(self, screen):
+        if self.timer > self.LENGTH:
+            return
+        part = 1 - self.timer / self.LENGTH
+        power = math.sin(math.pi * min(1.0, part * 1.1 + 0.08))     # ふわっと ついて、ふわっと 消える
+        shade = tuple(int(value * 0.5 * max(0.0, power)) for value in self.color)
+        draw_glow(screen, self.x, self.y - 50, 84, tuple(value // 12 * 12 for value in shade))
+        # 足元の 輪が 広がる
+        wide = int(36 + part * 40)
+        ring = pygame.Rect(self.x - wide, self.y - wide // 4, wide * 2, wide // 2)
+        pygame.draw.ellipse(screen, self.color, ring, max(1, int(5 * (1 - part))))
+        # 光の つぶが のぼる
+        for i in range(9):
+            rise = part * 1.5 - i * 0.055
+            if rise <= 0 or rise >= 1:
+                continue
+            px = int(self.x + math.sin(self.turn + i * 2.4) * 44)
+            py = int(self.y - rise * 125)
+            size = 3 + int(5 * math.sin(math.pi * rise))
+            if self.color == MP_LIGHT:
+                pygame.draw.circle(screen, self.color, (px, py), size)
+                pygame.draw.polygon(screen, self.color, [(px - size, py - 1), (px, py - size * 2 - 2), (px + size, py - 1)])
+                pygame.draw.circle(screen, (235, 245, 255), (px - 1, py), max(1, size // 3))
+            else:
+                pygame.draw.line(screen, self.color, (px - size, py), (px + size, py), 5)
+                pygame.draw.line(screen, self.color, (px, py - size), (px, py + size), 5)
+                pygame.draw.line(screen, (240, 255, 240), (px - size + 1, py), (px + size - 1, py), 1)
+                pygame.draw.line(screen, (240, 255, 240), (px, py - size + 1), (px, py + size - 1), 1)
 
 
 class Wave:
