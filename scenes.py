@@ -564,6 +564,25 @@ class ShopScene:
 STAIRS_GOAL = {"bg_stairs_lower.jpg": (560, 190), "bg_stairs_middle.jpg": (260, 300), "bg_stairs_upper.jpg": (200, 200)}
 
 
+def seal_text(game):
+    """今いる階の ボスに 挑むために まだ 足りない こと。足りていれば 空の 文字"""
+    import lessons
+    if not data.SEALS_ON:
+        return ""
+    index = game.dungeon.floor_index
+    number, need = data.SEALS[index]
+    if number > 0:
+        stage = lessons.STAGES[number - 1]
+        passed = stage.passed_count()
+        if passed < need:
+            if number == 1:
+                return f"試練1で 仲間を {need}人 作る（今 {passed}人）"
+            return f"試練{number}「{stage.title}」に 合格する"
+    if index == 1 and len(game.party.members) < data.SEAL_MEMBERS:
+        return f"ギルドで 仲間を {data.SEAL_MEMBERS}人以上 選ぶ"
+    return ""
+
+
 class DungeonScene:
     def __init__(self, game, entering):
         self.game = game
@@ -579,6 +598,8 @@ class DungeonScene:
         self.stairs_picture = None
         if entering:
             self.dungeon.enter()
+        self.seal = seal_text(game)   # 封印を 解くのに 足りない こと
+        self.popup_kind = ""
         self.buttons = [
             make_button("階段を のぼる", (710, 90, 240, 60), "walk"),
             make_button("道具を 使う", (710, 162, 240, 46), "item"),
@@ -618,8 +639,14 @@ class DungeonScene:
             self.show_status = False
             return
         if self.popup is not None:
-            if self.popup.click(pos) is not None:
+            result = self.popup.click(pos)
+            if result is not None:
                 self.popup = None
+                if self.popup_kind == "seal" and result == 0:
+                    self.game.go("trials")
+                elif self.popup_kind == "seal" and result == 1:
+                    self.game.go("guild")
+                self.popup_kind = ""
             return
         for button in self.buttons:
             if button.hit(pos):
@@ -636,6 +663,16 @@ class DungeonScene:
                     say("みんなは 村へ 戻った。")
                     self.game.go("town")
 
+    def sealed(self):
+        """封印が 残っていたら 知らせて True を 返す"""
+        self.seal = seal_text(self.game)
+        if self.seal == "":
+            return False
+        say(f"階段は 封印されている。封印を 解くには…… {self.seal}")
+        self.popup = Chooser("階段は 封印されている", ["スキルアップへ 行く", "ギルドへ 行く"], None, None)
+        self.popup_kind = "seal"
+        return True
+
     def step(self):
         """1歩進んだ結果"""
         event = self.dungeon.walk()
@@ -649,13 +686,13 @@ class DungeonScene:
             self.treasure = item
             self.treasure_timer = 80
         elif event == "stairs":
-            if index == 1 and len(self.party.members) < 4:
-                say("4人の封印だ。村のギルドで「試練1」を解き、仲間を4人以上 編成しよう。")
+            if self.sealed():
                 return
             guardian = data.make_floor_guardian(index)
             self.game.start_battle([guardian], guardian)
         elif event == "boss":
-            self.game.go("boss_story")
+            if not self.sealed():
+                self.game.go("boss_story")
         else:
             say("階段を のぼった……。なにも いない。")
 
@@ -682,6 +719,11 @@ class DungeonScene:
         ui.text(screen, f"{self.dungeon.name}  {floor.name}", 30, 22, 24, ui.YELLOW)
         ui.text(screen, f"{self.dungeon.position} / {floor.steps} 歩", 690, 26, 18, right=True)
         ui.bar(screen, 710, 30, 220, 14, self.dungeon.position, floor.steps, ui.GOLD)
+        ui.panel(screen, (10, 72, 560, 36), 215)
+        if self.seal == "":
+            ui.text(screen, "封印は 解けている。ボスに 挑める！", 28, 80, 17, ui.GREEN)
+        else:
+            ui.text(screen, f"封印を 解くには：{self.seal}", 28, 80, 17, ui.YELLOW)
         for button in self.buttons:
             button.draw(screen, mouse)
         ui.draw_messages(screen, messages.recent(6), (10, 378, 690, 114))
