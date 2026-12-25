@@ -185,13 +185,20 @@ class ItemUse:
 
 def hero_sprite(member, pose):
     """戦闘ステージに立つミニキャラの画像
-    画像ファイル名が "allen.png" なら "allen_stand.png" / "allen_act.png" を使う。
-    ミニキャラがないときは、顔の画像を小さくして使う。
+    顔の画像が "allen.png" なら、ふだんは "allen_idle.png"、行動するとき（pose が "act"）は "allen_act.png"。
+    act の 絵が ない 仲間は、構えの 絵を 前に かたむけて 使う。
+    ミニキャラが ひとつも ないときは、顔の 画像を 小さくして 使う。
     """
-    name = member.image[:-4] + "_" + pose + ".png"
-    if ui.has_image(name):
-        return ui.image(name)
-    return ui.image(member.image, height=120)
+    key = member.image[:-4]
+    if pose == "act" and ui.has_image(key + "_act.png"):
+        return ui.image(key + "_act.png")
+    if ui.has_image(key + "_idle.png"):
+        picture = ui.image(key + "_idle.png")
+    else:
+        picture = ui.image(member.image, height=120)
+    if pose == "act":
+        return ui.remember(("lean", member.image), lambda: pygame.transform.rotozoom(picture, -12, 1.0))
+    return picture
 
 
 class Popup:

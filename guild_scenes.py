@@ -779,9 +779,9 @@ class NameScene:
         ui.text(screen, "合格！ 新しい仲間が くわわります", 480, 76, 22, ui.YELLOW, center=True)
         picture = ui.image(self.job.image, height=230)
         screen.blit(picture, (480 - picture.get_width() // 2, 100))
-        mini = self.job.image[:-4] + "_act.png"
+        mini = self.job.image[:-4] + "_idle.png"
         if ui.has_image(mini):
-            sprite = ui.image_scaled(mini, 0.84)
+            sprite = ui.image(mini)
             screen.blit(sprite, (650 - sprite.get_width() // 2, 330 - sprite.get_height()))
         ui.text(screen, f"{self.job.job_name}の 名前は？（8文字まで）", 480, 354, 17, center=True)
         box = pygame.Rect(330, 384, 300, 50)

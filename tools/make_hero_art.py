@@ -1,10 +1,12 @@
 # ==============================================
-# tools/make_hero_art.py  大きな 仲間の絵から、ゲーム用の 4枚を 作る（先生用）
+# tools/make_hero_art.py  大きな 仲間の絵から、ゲーム用の 絵を 作る（先生用）
 #
-#   python tools/make_hero_art.py allen 構え.png うしろ.png こうげき.png 正面.png
+#   python tools/make_hero_art.py 絵のフォルダ
 #
-#   背景が とうめいな 絵を わたすと、assets に
-#   allen_stand / allen_back / allen_act / allen.png を 作る。
+#   フォルダの 中（下の フォルダも）から つぎの 名前の、背景が とうめいな 絵を さがして、
+#   assets に 同じ 名前で 作る。ない 絵は とばす。
+#     allen.png … 村や カードの 絵　　　allen_idle.png … 戦闘の 構え（右むき）
+#     allen_act.png … こうげき（右むき）　allen_stand.png … 正面　allen_back.png … うしろ
 # ==============================================
 import os
 import sys
@@ -12,7 +14,19 @@ import sys
 from PIL import Image, ImageFilter
 
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
-MARGIN = 9        # 足もとの 下の すきま（ほかの 仲間と 同じ）
+MARGIN = 9        # 足もとの 下の すきま
+
+# 戦闘での 高さ（頭から 足まで）：構え・正面・うしろ, こうげき
+HEIGHTS = {
+    "allen": (112, 93),
+    "mina": (120, 91),
+    "sera": (116, 100),
+    "thief": (112, 100),
+    "monk": (110, 100),
+    "archer": (122, 110),
+    "knight": (120, 100),
+    "bard": (124, 110),
+}
 
 
 def cut(path):
@@ -46,15 +60,19 @@ def portrait(path, name):
     picture = cut(path)
     height = 560
     small = shrink(picture, round(picture.width * height / picture.height), height)
-    canvas = Image.new("RGBA", (max(400, small.width + 8), 600))
-    canvas.paste(small, ((canvas.width - small.width) // 2, 600 - height - 6))
+    canvas = Image.new("RGBA", (small.width + 12, 600))
+    canvas.paste(small, (6, 600 - height - 6))
     canvas.save(os.path.join(ASSETS, name), optimize=True)
     print(name, canvas.size)
 
 
 if __name__ == "__main__":
-    key, stand, back, act, front = sys.argv[1:6]
-    sprite(stand, key + "_stand.png", 112)
-    sprite(back, key + "_back.png", 111)
-    sprite(act, key + "_act.png", 93)
-    portrait(front, key + ".png")
+    for folder, _, files in os.walk(sys.argv[1]):
+        for name in sorted(files):
+            key, _, pose = name[:-4].partition("_")
+            if key not in HEIGHTS or not name.endswith(".png"):
+                continue
+            if pose == "":
+                portrait(os.path.join(folder, name), name)
+            else:
+                sprite(os.path.join(folder, name), name, HEIGHTS[key][1 if pose == "act" else 0])

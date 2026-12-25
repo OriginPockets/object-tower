@@ -119,7 +119,8 @@ python tools/make_dist.py
 | `bard.png` | リュートを持つ吟遊詩人 | `equip_lyre.png` | `skill_bard_song.png`（うた）`skill_bard_wind.png`（風の歌）`skill_bard_heart.png`（いやしの歌） |
 
 戦闘ステージに立つミニキャラは、顔の画像の名前から自動で決まります。
-たとえば顔が `thief.png` なら、ふだんは `thief_stand.png`、行動するときは `thief_act.png` が使われます（うしろ姿の `thief_back.png` もあります）。
+たとえば顔が `allen.png` なら、ふだんは `allen_idle.png`、行動するときは `allen_act.png` が使われます。`_act` の絵がない仲間は、`_idle` の絵を前にかたむけて使います。正面の `_stand` と、うしろ姿の `_back` は、今は使っていない予備です。
+大きな絵から作り直すときは `python tools/make_hero_art.py 絵のフォルダ` を使います。
 クラスのほうで画像を指定する必要はありません。
 
 ### やり方は2つ
