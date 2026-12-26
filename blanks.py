@@ -20,7 +20,7 @@ HOLE = re.compile(r"＿(\d+)＿|＿＿＿")
 # ---------- 試練1：職業 ----------
 # 職業ごとの 違い
 #   お手本の技   (名前, アイコン, 説明, 効果の コード)  … MPは 2、敵1体に 使う
-#   自分で作る技 (MP, 誰に, 説明, 名前の例, アイコンの例)
+#   自分で作る技 (MP, 誰に, 説明, 名前の例, アイコンの例, 効果の 形)
 JOBS = {
     # 盗賊：体力を ぬすむ
     "thief": (("ぬすみぎり", "skill_thief_steal.png", "切って HPをぬすむ", """
@@ -28,13 +28,13 @@ say(f"{self.name}の ぬすみぎり！")
 self.hit(target, 1.3)
 say("すばやく 体力を ぬすんだ！")
 self.recover_hp(6)
-"""), (3, "enemy", "影から 急所をつく", "かげうち", "かげうち")),
+"""), (3, "enemy", "影から 急所をつく", "かげうち", "かげうち", "enemy")),
     # 武闘家：小細工なしの 強い 一撃
     "monk": (("せいけんづき", "skill_monk_punch.png", "強い 拳の一撃", """
 say(f"{self.name}は 腰を 落として かまえた！")
 say("せいけんづき！")
 self.hit(target, 1.8)
-"""), (3, "enemy", "気をこめた 一撃", "ばくれつけん", "気の一撃")),
+"""), (3, "enemy", "すばやく 2回攻撃", "ばくれつけん", "気の一撃", "twice")),
     # 弓使い：ときどき 急所に 当たる
     "archer": (("ねらいうち", "skill_archer_aim.png", "急所なら 大ダメージ", """
 say(f"{self.name}の ねらいうち！")
@@ -43,21 +43,21 @@ if random.randint(1, 100) <= 30:
     self.hit(target, 2.4)
 else:
     self.hit(target, 1.3)
-"""), (5, "enemies", "敵全員に 矢の雨", "矢の雨", "矢の雨")),
+"""), (5, "enemies", "敵全員に 矢の雨", "矢の雨", "矢の雨", "enemies")),
     # 聖騎士：攻撃しながら 守りを かためる
     "knight": (("せいなる一撃", "skill_knight_light.png", "攻撃して 防御アップ", """
 say(f"{self.name}の せいなる一撃！")
 self.hit(target, 1.3)
 say("聖なる光が 体を 守る！")
 self.defense = self.defense + 2
-"""), (3, "ally", "光で 1人を回復", "まもりの光", "聖なる盾")),
+"""), (3, "ally", "光で 1人を回復", "まもりの光", "聖なる盾", "ally")),
     # 吟遊詩人：敵の 力を 弱める
     "bard": (("かぜの歌", "skill_bard_wind.png", "敵の 攻撃を下げる", """
 say(f"{self.name}の かぜの歌！")
 say(f"{target.name}の 力が 弱まった！")
 target.attack = target.attack - 2
 self.hit(target, 1.2)
-"""), (5, "allies", "歌で 全員を回復", "いやしの歌", "いやしの歌")),
+"""), (5, "allies", "歌で 全員を回復", "いやしの歌", "いやしの歌", "allies")),
 }
 
 
@@ -69,6 +69,10 @@ def sample_code(job):
 
 JOB_BODY = {
     "enemy": """            self.hit(＿7＿, ＿8＿)
+""",
+    "twice": """            for count in range(2):
+                if target.is_alive():
+                    self.hit(＿7＿, ＿8＿)
 """,
     "enemies": """            for enemy in ＿7＿:
                 self.hit(enemy, ＿8＿)
@@ -84,6 +88,8 @@ JOB_BODY = {
 JOB_BODY_HINTS = {
     "enemy": ["攻撃する 相手。use_skill の引数の中の「選んだ相手」→ target",
               "ダメージの倍率（数字）。1.5 から 2.4 くらい"],
+    "twice": ["攻撃する 相手。use_skill の引数の中の「選んだ相手」→ target",
+              "1回ぶんの 倍率（数字）。2回 当たるので 0.8 から 1.1 くらい"],
     "enemies": ["敵の リスト。use_skill の引数の中から 選ぶ → enemies（s が つく ほう）",
                 "敵1体ずつへの 倍率（数字）。0.8 から 2.0 くらい"],
     "ally": ["回復する 仲間。use_skill の引数の中の「選んだ相手」→ target",
@@ -124,7 +130,7 @@ class {job.class_name}(＿1＿):
             if not self.use_mp(＿5＿):
                 return False
             say(f"{{self.name}}の ＿6＿！")
-{JOB_BODY[mine[1]]}            return ＿9＿
+{JOB_BODY[mine[5]]}            return ＿9＿
         return False
 '''
 
@@ -138,7 +144,7 @@ def job_words_hints(job):
         f"技の アイコン。ここに カーソルを おいて、右の「{mine[4]}」などを クリックすると 入る",
         f"使う MP。上の skills で この技に 書いてある 数字と 同じ → {mine[0]}",
         "メッセージに 出す 技の 名前（さっき つけた 名前）",
-    ] + JOB_BODY_HINTS[mine[1]] + [
+    ] + JOB_BODY_HINTS[mine[5]] + [
         "技が 使えたことを 知らせる 値。お手本の 最後の return と 同じ → True",
     ]
 
@@ -146,6 +152,7 @@ def job_words_hints(job):
 # 自分で作る技の 中身の 書きかた（2人目・3人目の説明）
 JOB_ACTION = {
     "enemy": "選んだ相手（target）を 攻撃 → self.hit(target, 1.5 から 2.4 くらいの倍率)",
+    "twice": "選んだ相手（target）を 2回 攻撃 → for count in range(2): と 書いて、次の行で self.hit(target, 0.8 から 1.1 くらいの倍率)",
     "enemies": "敵 全員を 攻撃 → for enemy in enemies: と 書いて、次の行で self.hit(enemy, 0.8 から 2.0 くらいの倍率)",
     "ally": "選んだ仲間（target）を 回復 → target.recover_hp(20 から 40 くらいの量)",
     "allies": "仲間 全員を 回復 → for ally in allies: と 書いて、次の行で ally.recover_hp(10 から 25 くらいの量)",
@@ -202,7 +209,7 @@ def job_lines_hints(job):
         f"2つ目の 特技。Skill(\"技の名前\", {mine[0]}, \"{mine[1]}\", \"{mine[2]}\", アイコン), の 形。アイコンは 右の 画像を クリック",
         "MPが 足りなかったときに 返す 値。お手本の 同じ ところを 見よう",
         "メッセージ欄に 技の 名前を 出す。お手本の say(…) を 真似しよう",
-        JOB_ACTION[mine[1]],
+        JOB_ACTION[mine[5]],
         "技が 使えたことを 知らせる。お手本の 最後の 行と 同じ",
     ]
 
@@ -237,7 +244,7 @@ def job_methods_hints(job):
         f"クラスの 1行目。名前は {job.class_name}。親クラスは これまでの 仲間と 同じ",
         "def で 始まる 1行と、return の 1行。引数は self だけ",
         f"def の 次に return [ … ]。中に Skill(名前, MP, 誰に, 説明, アイコン) を 2つ。誰には \"enemy\" と \"{mine[1]}\"。アイコンは 右の 画像を クリック",
-        f"if number == 1: から はじめて、MPを 使う → say → 効果 → return True。効果は {JOB_ACTION[mine[1]]}",
+        f"if number == 1: から はじめて、MPを 使う → say → 効果 → return True。効果は {JOB_ACTION[mine[5]]}",
     ]
 
 

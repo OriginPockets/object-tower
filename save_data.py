@@ -135,7 +135,11 @@ def load_class(record):
     if lesson is None:
         return None
     for i in range(3):   # ランダムを使う技が たまたま 失敗しても もう一度 ためす
-        result = lesson.check(record["source"])
+        job_lab.reading_save = True
+        try:
+            result = lesson.check(record["source"])
+        finally:
+            job_lab.reading_save = False
         if result.passed:
             remember_source(result.job_class, record["key"], record["source"])
             return result.job_class

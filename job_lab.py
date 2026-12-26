@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DRAFT_DIR = os.path.join(HERE, "my_jobs")
 ASSET_DIR = os.path.join(HERE, "assets")
 CODE_NAME = "<あなたのコード>"
+reading_save = False   # セーブを 読んでいる間だけ True（前に 合格した 仲間を、名前が 空なだけで 外さない）
 TARGETS = ["enemy", "enemies", "ally", "allies", "fallen"]
 
 
@@ -403,6 +404,9 @@ def check_code(job, source):
         for skill in skills:
             if type(skill) != Skill:
                 result.ng(f"{line}行目：リストの中身は Skill(...) で 作ろう", line)
+                return result
+            if not reading_save and (type(skill.name) != str or skill.name.strip() == ""):
+                result.ng(f"{line}行目：技の 名前が 空です。Skill の 1つ目に 技の名前を 書こう", line)
                 return result
             if skill.target not in TARGETS:
                 result.ng(f"{line}行目：{skill.name} の「誰に」が「{skill.target}」になっています。enemy / enemies / ally / allies / fallen から 選ぼう", line)
