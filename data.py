@@ -97,45 +97,75 @@ def make_dungeon():
 
 
 # ---------------- モンスター ----------------
-def make_slime(mark):
-    monster = Monster("スライム" + mark, "slime.png", 18, 0, 9, 3, 5, 4, 5)
+# 普通の敵の 強さ（階ごと）。上の階ほど 強くなる。HP、攻撃、防御、経験値、所持金
+ENEMY_POWER = [
+    (32, 12, 3, 4, 5),        # 1階
+    (60, 18, 5, 7, 8),        # 2階
+    (100, 25, 7, 11, 12),     # 3階
+    (140, 29, 8, 11, 12),     # 4階
+    (185, 37, 10, 16, 17),    # 5階
+    (300, 55, 12, 20, 21),    # 6階
+    (410, 69, 13, 21, 24),    # 7階
+]
+HEAL_FLOOR = 1                # この階から 敵が 回復の技を 使う（0 が 1階、1 が 2階）
+
+
+def make_enemy(name, image, floor_index, hp_rate, attack_rate, defense_rate, speed):
+    """階に 合わせた 強さの 敵を 作る。〇〇_rate は 種類ごとの 個性（1.0 が ふつう）"""
+    hp, attack, defense, exp, gold = ENEMY_POWER[floor_index]
+    return Monster(name, image, int(hp * hp_rate), 0, int(attack * attack_rate), int(defense * defense_rate),
+                   speed, exp, gold)
+
+
+def add_heal(monster, heal_name, heal_count, floor_index):
+    """回復の技を 覚えさせる。1回で 最大HPの 3割ほど"""
+    if floor_index >= HEAL_FLOOR:
+        monster.set_heal(heal_name, monster.max_hp * 3 // 10, heal_count)
+
+
+def make_slime(mark, floor_index):
+    monster = make_enemy("スライム" + mark, "slime.png", floor_index, 1.0, 0.95, 1.0, 5)
     monster.set_skill("たいあたり", 1.4, 20, False)
+    add_heal(monster, "ぷるぷる再生", 1, floor_index)
     return monster
 
 
-def make_bat(mark):
-    monster = Monster("おおこうもり" + mark, "bat.png", 15, 0, 11, 2, 14, 5, 4)
-    monster.set_skill("ちょうおんぱ", 0.6, 25, True)
+def make_bat(mark, floor_index):
+    monster = make_enemy("おおこうもり" + mark, "bat.png", floor_index, 0.8, 1.0, 0.7, 14)
+    monster.set_skill("ちょうおんぱ", 0.6, 30, True)
     return monster
 
 
-def make_goblin(mark):
-    monster = Monster("ゴブリン" + mark, "goblin.png", 38, 0, 17, 7, 9, 11, 12)
-    monster.set_skill("こんぼうなぐり", 1.5, 25, False)
+def make_goblin(mark, floor_index):
+    monster = make_enemy("ゴブリン" + mark, "goblin.png", floor_index, 1.0, 1.1, 1.0, 9)
+    monster.set_skill("こんぼうなぐり", 1.5, 30, False)
     return monster
 
 
-def make_mushroom(mark):
-    monster = Monster("おばけキノコ" + mark, "mushroom.png", 32, 0, 14, 6, 6, 10, 10)
+def make_mushroom(mark, floor_index):
+    monster = make_enemy("おばけキノコ" + mark, "mushroom.png", floor_index, 1.0, 0.95, 1.0, 6)
     monster.set_skill("どくのこな", 0.7, 30, True)
+    add_heal(monster, "ひかりごけの めぐみ", 2, floor_index)
     return monster
 
 
-def make_skeleton(mark):
-    monster = Monster("がいこつけんし" + mark, "skeleton.png", 55, 0, 23, 11, 10, 20, 20)
-    monster.set_skill("れんぞくぎり", 1.6, 25, False)
+def make_skeleton(mark, floor_index):
+    monster = make_enemy("がいこつけんし" + mark, "skeleton.png", floor_index, 0.95, 1.1, 1.1, 10)
+    monster.set_skill("なぎはらい", 0.75, 35, True)
     return monster
 
 
-def make_golem(mark):
-    monster = Monster("ストーンゴーレム" + mark, "golem.png", 85, 0, 25, 22, 3, 28, 30)
-    monster.set_skill("いわおとし", 0.8, 30, True)
+def make_golem(mark, floor_index):
+    monster = make_enemy("ストーンゴーレム" + mark, "golem.png", floor_index, 1.15, 1.0, 1.6, 3)
+    monster.set_skill("いわおとし", 0.75, 30, True)
+    add_heal(monster, "岩の修復", 1, floor_index)
     return monster
 
 
-def make_dark_mage(mark):
-    monster = Monster("ダークメイジ" + mark, "darkmage.png", 42, 0, 20, 8, 12, 22, 26)
-    monster.set_skill("ほのおのたま", 0.9, 35, True)
+def make_dark_mage(mark, floor_index):
+    monster = make_enemy("ダークメイジ" + mark, "darkmage.png", floor_index, 0.85, 1.0, 0.8, 12)
+    monster.set_skill("ほのおのたま", 0.85, 40, True)
+    add_heal(monster, "やみの いやし", 2, floor_index)
     return monster
 
 
@@ -188,12 +218,14 @@ def make_enemies(floor_index):
     makers = [make_slime, make_bat, make_goblin, make_mushroom,
               make_skeleton, make_golem, make_dark_mage]
     count = random.randint(1, 3)
+    if floor_index >= 3 and count == 1:
+        count = 2                 # 4階からは 2体以上で 出る
     marks = ["A", "B", "C"]
     enemies = []
     for i in range(count):
         mark = marks[i] if count > 1 else ""
         maker = random.choice(makers[max(0, floor_index - 1):floor_index + 2])
-        enemies.append(maker(mark))
+        enemies.append(maker(mark, floor_index))
     return enemies
 
 

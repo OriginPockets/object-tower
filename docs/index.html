@@ -212,6 +212,7 @@ window.addEventListener("DOMContentLoaded", () => {
         if (ev.isComposing || ev.keyCode === 229) return            // 日本語の変換中
         const ctrl = ev.ctrlKey || ev.metaKey
         if (ctrl && ev.key.toLowerCase() === "c") { ev.preventDefault(); tower.push("copy", "") }
+        else if (ctrl && ev.key.toLowerCase() === "a") { ev.preventDefault(); tower.push("all", "") }
         else if (!ctrl && special.includes(ev.key)) { ev.preventDefault(); tower.push("key", ev.key) }
     })
     area.addEventListener("compositionstart", () => { tower.composing = true })

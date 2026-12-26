@@ -202,6 +202,16 @@ class Button:
             x = x + icon.get_width()
         label_color = WHITE if self.enabled else GRAY
         surface = letters(self.label, 19, label_color)
+        room = self.rect.right - 8 - x
+        size = 19
+        # 長い 名前や 説明は、枠に 入るまで 小さくする。それでも 長ければ 途中で 切る
+        while surface.get_width() > room and size > 13:
+            size = size - 1
+            surface = letters(self.label, size, label_color)
+        label = self.label
+        while surface.get_width() > room and len(label) > 1:
+            label = label[:-1]
+            surface = letters(label + "…", size, label_color)
         screen.blit(surface, (x, self.rect.centery - surface.get_height() // 2))
 
     def hit(self, pos):

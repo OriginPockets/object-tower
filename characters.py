@@ -58,6 +58,9 @@ class Character:
         self.weapon_power = 0     # 武器の強さ
         self.armor_name = "なし"   # 装備している防具
         self.armor_power = 0      # 防具の強さ
+        self.heal_name = ""       # 自分を 回復する技の名前（敵が使う）
+        self.heal_power = 0       # その技で 回復する量
+        self.heal_count = 0       # その技を あと何回 使えるか
 
     def is_alive(self):
         """生きていれば True"""
@@ -300,9 +303,27 @@ class Monster(Character):
         self.skill_chance = skill_chance
         self.skill_all = skill_all
 
+    def set_heal(self, heal_name, heal_power, heal_count):
+        """自分を 回復する技を 覚える。heal_power: 回復する量 / heal_count: 1回の戦闘で 使える回数"""
+        self.heal_name = heal_name
+        self.heal_power = heal_power
+        self.heal_count = heal_count
+
+    def wants_heal(self):
+        """HPが 半分より 減って、回復の技が 残っていれば、2回に1回 True"""
+        return self.heal_count > 0 and self.hp * 2 < self.max_hp and random.randint(1, 2) == 1
+
+    def heal_self(self):
+        """攻撃の かわりに 自分の HPを 回復する（1ターン 使う）"""
+        self.heal_count = self.heal_count - 1
+        healed = self.recover_hp(self.heal_power)
+        say(f"{self.name}の {self.heal_name}！ HPが {healed} 回復した。")
+
     def act(self, members):
         """敵の行動。members は生きている味方のリスト"""
-        if random.randint(1, 100) <= self.skill_chance:
+        if self.wants_heal():
+            self.heal_self()
+        elif random.randint(1, 100) <= self.skill_chance:
             say(f"{self.name}の {self.skill_name}！")
             if self.skill_all:
                 for member in members:

@@ -98,6 +98,8 @@ def before_frame(scene):
             post_key(KEYS[value])
         elif kind == "copy":
             post_key(pygame.K_c, pygame.KMOD_CTRL)
+        elif kind == "all":
+            post_key(pygame.K_a, pygame.KMOD_CTRL)
         elif kind == "paste":
             clipboard[0] = value.replace("\r\n", "\n")
             post_key(pygame.K_v, pygame.KMOD_CTRL)

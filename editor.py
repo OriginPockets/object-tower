@@ -2,6 +2,7 @@
 # editor.py  ゲームの中で使うコードエディタ（先生用）
 #   ・文字入力（日本語入力OK）・字下げの自動入力・色分け・行番号
 #   ・Ctrl+V で貼りつけ、Ctrl+C で今の行をコピー
+#   ・Ctrl+A で全部えらぶ（そのまま 貼りつけると 全部 入れ替わる。Ctrl+C なら 全部 コピー）
 #   ・穴埋め：＿1＿ の上で 文字を打つと 穴と 入れ替わる。Tab で 次の穴へ
 # ==============================================
 import os
@@ -85,6 +86,11 @@ def draw_code_line(screen, line, x, y, size):
         x = x + surface.get_width()
 
 
+# 押すと「全部えらぶ」が 終わる キー
+MOVE_KEYS = [pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_TAB, pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP,
+             pygame.K_DOWN, pygame.K_HOME, pygame.K_END, pygame.K_PAGEUP, pygame.K_PAGEDOWN]
+
+
 class TextEditor:
     def __init__(self, rect, text):
         self.rect = pygame.Rect(rect)
@@ -99,6 +105,7 @@ class TextEditor:
         self.error_line = None     # 赤くする行（1 から）
         self.frame = 0
         self.changed = False
+        self.all_selected = False  # Ctrl+A で 全部 えらんでいるか
         self.goto_end()
 
     # ---------- 文字の出し入れ ----------
@@ -107,6 +114,7 @@ class TextEditor:
 
     def set_text(self, text):
         self.lines = text.replace("\r\n", "\n").replace("\t", "    ").split("\n")
+        self.all_selected = False
         self.row = 0
         self.col = 0
         self.top = 0
@@ -170,6 +178,19 @@ class TextEditor:
         self.error_line = None
         return True
 
+    def clear_all(self):
+        """全部 えらんでいたら 消す。消したら True"""
+        if not self.all_selected:
+            return False
+        self.all_selected = False
+        self.lines = [""]
+        self.row = 0
+        self.col = 0
+        self.top = 0
+        self.changed = True
+        self.error_line = None
+        return True
+
     def visible_rows(self):
         return (self.rect.height - 12) // self.line_height
 
@@ -182,6 +203,7 @@ class TextEditor:
     def insert(self, text):
         if text == "":
             return
+        self.clear_all()
         self.clear_hole()
         text = text.replace("\r\n", "\n").replace("\t", "    ")
         line = self.lines[self.row]
@@ -214,7 +236,7 @@ class TextEditor:
         self.insert("\n" + " " * indent)
 
     def backspace(self):
-        if self.clear_hole():
+        if self.clear_all() or self.clear_hole():
             return
         if self.col > 0:
             line = self.lines[self.row]
@@ -236,7 +258,7 @@ class TextEditor:
         self.keep_visible()
 
     def delete(self):
-        if self.clear_hole():
+        if self.clear_all() or self.clear_hole():
             return
         line = self.lines[self.row]
         if self.col < len(line):
@@ -273,6 +295,14 @@ class TextEditor:
             ctrl = event.mod & pygame.KMOD_CTRL
             if self.composing != "":
                 return  # 日本語の変換中は、キーをエディタで使わない
+            if ctrl and event.key == pygame.K_a:
+                self.all_selected = True
+                return
+            if self.all_selected and ctrl and event.key == pygame.K_c:
+                copy_text(self.text())
+                return
+            if event.key in MOVE_KEYS:
+                self.all_selected = False
             if event.key == pygame.K_RETURN or event.key == pygame.K_KP_ENTER:
                 self.newline()
             elif event.key == pygame.K_BACKSPACE:
@@ -309,6 +339,7 @@ class TextEditor:
         """クリックした場所にカーソルを置く"""
         if not self.rect.collidepoint(pos):
             return
+        self.all_selected = False
         font = code_font(self.size)
         row = self.top + (pos[1] - self.rect.y - 6) // self.line_height
         self.row = max(0, min(len(self.lines) - 1, row))
@@ -349,7 +380,9 @@ class TextEditor:
             if row >= len(self.lines):
                 break
             y = self.rect.y + 6 + i * self.line_height
-            if self.error_line == row + 1:
+            if self.all_selected:
+                pygame.draw.rect(screen, (48, 78, 130), (self.rect.x + 44, y - 1, self.rect.width - 46, self.line_height))
+            elif self.error_line == row + 1:
                 pygame.draw.rect(screen, (110, 30, 40), (self.rect.x + 2, y - 1, self.rect.width - 4, self.line_height))
             elif row == self.row:
                 pygame.draw.rect(screen, (30, 36, 56), (self.rect.x + 2, y - 1, self.rect.width - 4, self.line_height))

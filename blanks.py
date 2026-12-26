@@ -18,14 +18,54 @@ HOLE = re.compile(r"＿(\d+)＿|＿＿＿")
 
 
 # ---------- 試練1：職業 ----------
-# 職業ごとの 違い：(お手本の技, 倍率, アイコン), (自分で作る技のMP, 誰に, 説明, 技の名前の例, アイコンの例)
+# 職業ごとの 違い
+#   お手本の技   (名前, アイコン, 説明, 効果の コード)  … MPは 2、敵1体に 使う
+#   自分で作る技 (MP, 誰に, 説明, 名前の例, アイコンの例)
 JOBS = {
-    "thief": (("ぬすみぎり", 1.3, "skill_thief_steal.png"), (3, "enemy", "1体に大ダメージ", "かげうち", "かげうち")),
-    "monk": (("せいけんづき", 1.3, "skill_monk_punch.png"), (3, "enemy", "1体に大ダメージ", "ばくれつけん", "気の一撃")),
-    "archer": (("ねらいうち", 1.3, "skill_archer_aim.png"), (5, "enemies", "敵全体を攻撃", "矢の雨", "矢の雨")),
-    "knight": (("せいなる一撃", 1.3, "skill_knight_light.png"), (3, "ally", "仲間1人を回復", "まもりの光", "聖なる盾")),
-    "bard": (("かぜの歌", 1.3, "skill_bard_wind.png"), (5, "allies", "仲間全員を回復", "いやしの歌", "ハート")),
+    # 盗賊：体力を ぬすむ
+    "thief": (("ぬすみぎり", "skill_thief_steal.png", "切って HPをぬすむ", """
+say(f"{self.name}の ぬすみぎり！")
+self.hit(target, 1.3)
+say("すばやく 体力を ぬすんだ！")
+self.recover_hp(6)
+"""), (3, "enemy", "影から 急所をつく", "かげうち", "かげうち")),
+    # 武闘家：小細工なしの 強い 一撃
+    "monk": (("せいけんづき", "skill_monk_punch.png", "強い 拳の一撃", """
+say(f"{self.name}は 腰を 落として かまえた！")
+say("せいけんづき！")
+self.hit(target, 1.8)
+"""), (3, "enemy", "気をこめた 一撃", "ばくれつけん", "気の一撃")),
+    # 弓使い：ときどき 急所に 当たる
+    "archer": (("ねらいうち", "skill_archer_aim.png", "急所なら 大ダメージ", """
+say(f"{self.name}の ねらいうち！")
+if random.randint(1, 100) <= 30:
+    say("急所に 当たった！")
+    self.hit(target, 2.4)
+else:
+    self.hit(target, 1.3)
+"""), (5, "enemies", "敵全員に 矢の雨", "矢の雨", "矢の雨")),
+    # 聖騎士：攻撃しながら 守りを かためる
+    "knight": (("せいなる一撃", "skill_knight_light.png", "攻撃して 防御アップ", """
+say(f"{self.name}の せいなる一撃！")
+self.hit(target, 1.3)
+say("聖なる光が 体を 守る！")
+self.defense = self.defense + 2
+"""), (3, "ally", "光で 1人を回復", "まもりの光", "聖なる盾")),
+    # 吟遊詩人：敵の 力を 弱める
+    "bard": (("かぜの歌", "skill_bard_wind.png", "敵の 攻撃を下げる", """
+say(f"{self.name}の かぜの歌！")
+say(f"{target.name}の 力が 弱まった！")
+target.attack = target.attack - 2
+self.hit(target, 1.2)
+"""), (5, "allies", "歌で 全員を回復", "いやしの歌", "いやしの歌")),
 }
+
+
+def sample_code(job):
+    """お手本の技の 効果の コード（use_skill の 中の 字下げに そろえる）"""
+    lines = JOBS[job.key][0][3].strip().split("\n")
+    return "\n".join("            " + line for line in lines)
+
 
 JOB_BODY = {
     "enemy": """            self.hit(＿7＿, ＿8＿)
@@ -65,19 +105,18 @@ class {job.class_name}(＿1＿):
 
     def skills(self):
         return [
-            Skill("{sample[0]}", 2, "enemy", "お手本の技",
-                  "{sample[2]}"),
+            Skill("{sample[0]}", 2, "enemy", "{sample[2]}",
+                  "{sample[1]}"),
             Skill("＿3＿", {mine[0]}, "{mine[1]}", "{mine[2]}",
                   ＿4＿),
         ]
 
     def use_skill(self, number, target, enemies, allies):
-        # 0番の技（お手本）
+        # 0番の技（お手本：{sample[2]}）
         if number == 0:
             if not self.use_mp(2):
                 return False
-            say(f"{{self.name}}の {sample[0]}！")
-            self.hit(target, {sample[1]})
+{sample_code(job)}
             return True
 
         # 1番の技（お手本を 真似して 埋めよう）
@@ -116,12 +155,11 @@ JOB_ACTION = {
 def job_sample(job):
     """0番の技（お手本）の 部分"""
     sample, mine = JOBS[job.key]
-    return f'''        # 0番の技（お手本）
+    return f'''        # 0番の技（お手本：{sample[2]}）
         if number == 0:
             if not self.use_mp(2):
                 return False
-            say(f"{{self.name}}の {sample[0]}！")
-            self.hit(target, {sample[1]})
+{sample_code(job)}
             return True
 '''
 
@@ -138,8 +176,8 @@ def job_lines(job):
 
     def skills(self):
         return [
-            Skill("{sample[0]}", 2, "enemy", "お手本の技",
-                  "{sample[2]}"),
+            Skill("{sample[0]}", 2, "enemy", "{sample[2]}",
+                  "{sample[1]}"),
             ＿3＿
         ]
 
@@ -181,7 +219,7 @@ def job_methods(job):
     ＿2＿
 
     # skills(self) … Skill を 2つ 入れた リストを 返す
-    #   0番 "{sample[0]}"（MP2・敵1体）
+    #   0番 "{sample[0]}"（MP2・敵1体・{sample[2]}）
     #   1番 自分で 考えた 技（MP{mine[0]}・{mine[2]}）
     ＿3＿
 

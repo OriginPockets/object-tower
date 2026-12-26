@@ -120,6 +120,11 @@ class Game:
 
     def go(self, name):
         """name の画面へ切り替える"""
+        if name in ["town", "guild", "dungeon_enter"] and self.party is not None and self.party.is_wiped_out():
+            # ギルドで 元気な仲間を 外すと、倒れた仲間だけに なることが ある
+            leader = self.party.members[0]
+            leader.hp = 1
+            messages.say(f"{leader.name}は なんとか 立ち上がった。宿屋で 休もう。")
         if name == "title":
             self.scene = TitleScene(self)
         elif name == "town":

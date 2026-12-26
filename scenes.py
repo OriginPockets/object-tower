@@ -21,7 +21,7 @@ import save_data
 import story
 import ui
 from characters import Mage, Priest
-from effects import FAR, HP_LIGHT, MP_LIGHT, STAGE, Burst, Heal, Move, Shot, Slash, Wave
+from effects import FAR, HP_LIGHT, MP_LIGHT, STAGE, Burst, Heal, Move, Shot, Slash, Wave, draw_glow
 from items import Weapon
 from job_lab import run_in_game, trouble
 from messages import say
@@ -193,22 +193,38 @@ class ItemUse:
         return "failed"
 
 
-def hero_sprite(member, pose):
+def hero_sprite(member, pose, size):
     """戦闘ステージに立つミニキャラの画像
     顔の画像が "allen.png" なら、ふだんは "allen_idle.png"、行動するとき（pose が "act"）は "allen_act.png"。
     act の 絵が ない 仲間は、構えの 絵を 前に 傾けて 使う。
     ミニキャラが ひとつも ないときは、顔の 画像を 小さくして 使う。
+    size … 大きさ（1.0 で 画像の そのまま）
     """
     key = member.image[:-4]
     if pose == "act" and ui.has_image(key + "_act.png"):
-        return ui.image(key + "_act.png")
+        return ui.image_scaled(key + "_act.png", size)
     if ui.has_image(key + "_idle.png"):
-        picture = ui.image(key + "_idle.png")
+        picture = ui.image_scaled(key + "_idle.png", size)
     else:
-        picture = ui.image(member.image, height=120)
+        picture = ui.image(member.image, height=int(180 * size))
     if pose == "act":
-        return ui.remember(("lean", member.image), lambda: pygame.transform.rotozoom(picture, -12, 1.0))
+        return ui.remember(("lean", member.image, size), lambda: pygame.transform.rotozoom(picture, -12, 1.0))
     return picture
+
+
+def foot_gap(picture):
+    """絵の 下の はしから 足までの すきま。この分 下げて おくと、足が 床に つく"""
+    return ui.remember(("feet", id(picture), picture.get_size()),
+                       lambda: picture.get_height() - picture.get_bounding_rect(128).bottom)
+
+
+def dark_sprite(member, picture, size):
+    """順番を 待っている 仲間の 絵（少し 暗く）"""
+    def make():
+        dark = picture.copy()
+        dark.fill((150, 150, 172, 255), special_flags=pygame.BLEND_RGBA_MULT)
+        return dark
+    return ui.remember(("waiting", member.image, size), make)
 
 
 class Popup:
@@ -760,6 +776,19 @@ class DungeonScene:
 GAUGE_PER_ACTION = 10   # 仲間が 1回 行動するごとに たまる 必殺技の ゲージ
 
 
+# 仲間の 立つ場所（足の まん中）。人数ごとに、奥の列と 手前の列に 分けて 重ならないように する
+PLACES = {
+    1: [(170, 322)],
+    2: [(230, 324), (100, 250)],
+    3: [(236, 326), (170, 245), (78, 326)],
+    4: [(236, 326), (186, 245), (62, 245), (100, 326)],
+    5: [(236, 326), (180, 245), (62, 245), (118, 326), (298, 245)],
+}
+LEAD_PLACE = (394, 330)   # 行動する 仲間が 立つ、一番 手前の 場所
+SMALL = 0.72              # 待っている 仲間の 大きさ
+STEPS = 8                 # 何フレームで 手前に 出てくるか
+
+
 class BattleScene:
     def __init__(self, game, battle, boss):
         self.game = game
@@ -780,6 +809,7 @@ class BattleScene:
         self.shake = {}                  # キャラ → ゆれる残りフレーム
         self.lunge = {}                  # 敵 → 前に出る残りフレーム
         self.acting = {}                 # 仲間 → 前に踏み出している残りフレーム
+        self.front = {}                  # 仲間 → 手前に どれだけ 出ているか（0 〜 STEPS）
         self.move = None                 # いま 動いている 仲間の 行動（effects.py の Move）
         self.lights = []                 # 光の 演出（Slash・Shot・Burst・Wave）
         self.quake = 0                   # 画面が ゆれる 残りフレーム
@@ -1185,6 +1215,7 @@ class BattleScene:
             self.acting[character] = self.acting[character] - 1
             if self.acting[character] <= 0:
                 del self.acting[character]
+        self.update_front()
         if self.skill_icon_timer > 0:
             self.skill_icon_timer = self.skill_icon_timer - 1
         if self.charm_flash > 0:
@@ -1221,6 +1252,21 @@ class BattleScene:
                 self.next_hero()
         elif self.state == "enemy":
             self.enemy_step()
+
+    def leader(self):
+        """いま 行動している 仲間（いなければ None）"""
+        if self.state in ["command", "target", "move", "wait"] and self.member is not None and self.member.is_alive():
+            return self.member
+        return None
+
+    def update_front(self):
+        """行動する 仲間は 手前へ、終わった 仲間は 元の 場所へ、少しずつ 動かす"""
+        for member in self.party.members:
+            now = self.front.get(member, 0)
+            if member == self.leader():
+                self.front[member] = min(STEPS, now + 1)
+            else:
+                self.front[member] = max(0, now - 1)
 
     def enemy_step(self):
         """敵を1体ずつ、少し間をあけて行動させる"""
@@ -1271,7 +1317,7 @@ class BattleScene:
             if picture.get_width() > 435:
                 picture = ui.image(self.boss.image, width=435)
             rect = picture.get_rect()
-            rect.midbottom = (700, 318)
+            rect.midbottom = (700, 318 + foot_gap(picture))
             self.enemy_rects = [[self.boss, rect, picture]]
             return
         pictures = []
@@ -1292,43 +1338,38 @@ class BattleScene:
             feet = 318
             if i % 2 == 1:
                 feet = 290   # ひとつおきに少し奥に立たせる
-            rect.bottomleft = (x, feet)
+            rect.bottomleft = (x, feet + foot_gap(picture))
             self.enemy_rects.append([self.battle.enemies[i], rect, picture])
             x = x + picture.get_width() + int(16 * scale)
 
     def layout_heroes(self):
-        """仲間をステージの左がわに、ななめに並べる"""
+        """仲間を 2列に 並べる。行動する 仲間は 大きくなって 一番 手前に 出てくる"""
         members = self.party.members
-        count = len(members)
+        places = PLACES[max(1, min(5, len(members)))]
         self.hero_rects = []
-        for i in range(count):
+        for i in range(len(members)):
             member = members[i]
-            if count == 1:
-                feet = 300
-            else:
-                feet = 232 + i * 88 // (count - 1)
-            step = 70
-            if count > 1:
-                step = min(70, 200 // (count - 1))
-            x = 110 + i * step
+            home_x, home_feet = places[i % len(places)]
+            near = self.front.get(member, 0) / STEPS
+            x = int(home_x + (LEAD_PLACE[0] - home_x) * near)
+            feet = int(home_feet + (LEAD_PLACE[1] - home_feet) * near)
+            size = SMALL + (1.0 - SMALL) * near
             pose = "stand"
             if member in self.acting:
                 pose = "act"
-                x = x + int(math.sin(self.acting[member] / 30 * math.pi) * 70)
-            elif member == self.member and self.state in ["command", "target"]:
-                x = x + 28   # 自分の番の仲間は一歩前へ
+                x = x + int(math.sin(self.acting[member] / 30 * math.pi) * 24)
             if self.move is not None and self.move.member == member:
                 pose = self.move.pose()
                 x, feet = self.move_place(x, feet)
-            picture = hero_sprite(member, pose)
+            picture = hero_sprite(member, pose, size)
             rect = picture.get_rect()
-            rect.midbottom = (x, feet)
+            rect.midbottom = (x, feet + foot_gap(picture))
             self.hero_rects.append([member, rect, picture])
 
     def move_place(self, x, feet):
         """動いている 仲間の 足の 場所"""
-        goal_x = 380 if self.move.is_big() else x + 28
-        goal_feet = 300 if self.move.is_big() else feet
+        goal_x = 410 if self.move.is_big() else x + 20
+        goal_feet = 316 if self.move.is_big() else feet
         if self.move.kind == "run":
             for triple in self.enemy_rects:
                 if triple[0] == self.move.target:
@@ -1342,7 +1383,7 @@ class BattleScene:
         """走っている 仲間。後ろに 薄い 残像が つく"""
         move = self.move
         lift = move.lift()
-        self.draw_shadow(screen, rect)
+        self.draw_shadow(screen, rect, foot_gap(picture))
         if move.kind == "run" and 3 < move.frame < move.hit:
             for i in (2, 1):
                 ghost = ui.remember(("ghost", id(picture), i), lambda: self.make_ghost(picture, 130 // i))
@@ -1374,14 +1415,28 @@ class BattleScene:
             self.move.draw_label(screen)
         screen.set_clip(clip)
 
-    def draw_shadow(self, screen, rect):
-        """足元の影"""
-        shadow = pygame.Surface((rect.width, 18), pygame.SRCALPHA)
-        pygame.draw.ellipse(shadow, (0, 0, 0, 110), shadow.get_rect())
-        screen.blit(shadow, (rect.x, rect.bottom - 10))
+    def draw_shadow(self, screen, rect, gap):
+        """足元の影。gap … 絵の下の すきま（foot_gap）"""
+        width = min(rect.width, 260) * 4 // 5
+        height = max(16, width // 7)
+        shadow = pygame.Surface((width, height), pygame.SRCALPHA)
+        pygame.draw.ellipse(shadow, (0, 0, 0, 125), shadow.get_rect())
+        screen.blit(shadow, (rect.centerx - width // 2, rect.bottom - gap - height * 2 // 3))
+
+    def draw_spotlight(self, screen, rect, gap):
+        """行動する 仲間の 足元の 光の 輪"""
+        wide = 128 + int(math.sin(self.frame / 10) * 6)
+        ring = pygame.Rect(0, 0, wide, 26)
+        ring.center = (rect.centerx, rect.bottom - gap - 3)
+        draw_glow(screen, rect.centerx, rect.centery + 10, 116, (120, 100, 40))
+        pygame.draw.ellipse(screen, (110, 88, 30), ring)
+        pygame.draw.ellipse(screen, ui.YELLOW, ring, 3)
 
     def draw_heroes(self, screen):
-        for triple in self.hero_rects:
+        # 奥の 仲間から 順に かく。手前に 出ている 仲間は 最後
+        order = sorted(self.hero_rects, key=lambda triple: (triple[0] == self.leader(), self.front.get(triple[0], 0), triple[1].bottom))
+        choosing = self.state in ["command", "target"]
+        for triple in order:
             member = triple[0]
             rect = triple[1]
             picture = triple[2]
@@ -1391,9 +1446,14 @@ class BattleScene:
                 # 倒れた仲間は横になって灰色
                 lying = pygame.transform.rotate(picture, 90).copy()
                 lying.fill((110, 110, 120, 255), special_flags=pygame.BLEND_RGBA_MULT)
-                screen.blit(lying, (rect.centerx - lying.get_width() // 2, rect.bottom - lying.get_height()))
+                screen.blit(lying, (rect.centerx - lying.get_width() // 2, rect.bottom - foot_gap(picture) - lying.get_bounding_rect(128).bottom))
                 continue
-            self.draw_shadow(screen, rect)
+            if choosing and member == self.member:
+                self.draw_spotlight(screen, rect, foot_gap(picture))
+            else:
+                self.draw_shadow(screen, rect, foot_gap(picture))
+                if choosing and self.front.get(member, 0) == 0:
+                    picture = dark_sprite(member, picture, SMALL)
             x = rect.x
             if member in self.shake:
                 x = x + int(math.sin(self.shake[member] * 1.8) * 6)
@@ -1404,7 +1464,7 @@ class BattleScene:
                 ui.text(screen, "防御", rect.centerx, rect.y - 6, 14, ui.BLUE, center=True)
             if member == self.member and self.state in ["command", "target"]:
                 y = rect.y - 22 + int(math.sin(self.frame / 8) * 4)
-                ui.text(screen, "▼", rect.centerx, y, 20, ui.YELLOW, center=True)
+                ui.text(screen, "▼", rect.centerx, y, 26, ui.YELLOW, center=True)
             if member == self.skill_icon_member and self.skill_icon_timer > 0:
                 icon = ui.image(self.skill_icon, height=46)
                 screen.blit(icon, (rect.centerx - icon.get_width() // 2, rect.y - 54))
@@ -1451,7 +1511,7 @@ class BattleScene:
             picture = triple[2]
             if not enemy.is_alive() and enemy not in self.shake:
                 continue
-            self.draw_shadow(screen, rect)
+            self.draw_shadow(screen, rect, foot_gap(picture))
             x = rect.x
             y = rect.y
             if enemy in self.shake:
@@ -1461,11 +1521,11 @@ class BattleScene:
             if enemy in self.lunge:
                 # 左にいる仲間のほうへ突進する
                 x = x - int(math.sin(self.lunge[enemy] / 20 * math.pi) * 60)
-            if self.boss is None or enemy != self.boss:
-                y = y + int(math.sin((self.frame + rect.x) / 20) * 3)
+            if enemy.image == "bat.png":
+                y = y - 16 + int(math.sin((self.frame + rect.x) / 20) * 5)   # コウモリだけ 飛んでいる
             screen.blit(picture, (x, y))
             if enemy.is_alive():
-                ui.bar(screen, rect.centerx - 45, rect.bottom + 4, 90, 7, enemy.hp, enemy.max_hp, ui.RED)
+                ui.bar(screen, rect.centerx - 45, min(rect.bottom + 4, 328), 90, 7, enemy.hp, enemy.max_hp, ui.RED)
                 ui.text(screen, enemy.name, rect.centerx, rect.y - 4, 15, center=True)
             if self.state == "target" and enemy.is_alive() and rect.collidepoint(mouse):
                 pygame.draw.rect(screen, ui.YELLOW, rect.inflate(10, 10), 3, border_radius=8)
